@@ -46,7 +46,8 @@ One report for each code review. Every finding must be fixed, or accepted by the
 - **Prompt:** 34
 - **Reviewed:** `storage.py`, saving in `workers.py`, the log file in `__main__.py`, the new message in `main_window.py`, `tests/`, and the documents
 - **Checks:** 266 tests pass with Python 3.14 and, in a new environment, with 3.13. Coverage is 99%; only the line that starts the app and one branch that cannot occur are left out. Pyright, Ruff, and the character check pass. The tests catch all 21 errors that were planted in copies of the code, two of them only since findings 3.1 and 3.2 were fixed. The real app, run with a temporary data folder, saved samples, kept them after a restart, and kept them after its process was ended abruptly. With a damaged database it kept running, showed the reason, and logged it. Screenshots were checked at the normal and the minimum size. Speed and size were measured with full tables and are in `ARCHITECTURE.md`
-- **Not checked:** Linux, because GitHub runs those tests only after a push. macOS, because no such computer was available. A full disk and a power failure were not tried. A run of several hours is planned for phase 6
+- **Checked after the commit (prompt 35):** on GitHub's Linux computers, 265 tests pass with Python 3.13 and 3.14. The one that needs Windows is skipped.
+- **Not checked:** macOS, because no such computer was available. A full disk and a power failure were not tried. A run of several hours is planned for phase 6
 - **Result:** Ready to commit
 
 | ID | Severity | Where | Finding | Status | Fix |
@@ -54,3 +55,31 @@ One report for each code review. Every finding must be fixed, or accepted by the
 | 3.1 | Minor | `tests/test_storage.py` | No test fails if samples are kept for another time than 30 days, because the tests use the same constant | Fixed | The tests now contain the planned times |
 | 3.2 | Minor | `tests/test_storage.py` | No test fails if reading a long interval blocks the saving | Fixed | Added `test_given_busy_reader_when_adding_then_does_not_wait` |
 | 3.3 | Major | `resource_monitor/storage.py`, `HistoryReader.read` | Short intervals were grouped by exact seconds. Samples are a little uneven, so some groups held two samples and others none, which would look like gaps. Seven real samples became five points | Fixed | Each sample is its own point when there is room for one per second. Added `test_given_uneven_times_when_reading_then_keeps_each_sample` |
+
+## Review 4: phase 4, historical data visualization
+
+- **Date:** 2026-12-26 22:37
+- **Prompt:** 36, 37, 38, 39
+- **Reviewed:** `history_view.py`, `history_graph.py`, the history thread in `workers.py`, the additions to `storage.py`, the tabs in `main_window.py`, `typings/`, `tests/`, and the documents
+- **Checks:** 391 tests pass with Python 3.14. They also pass with 3.13, in a new environment. Coverage is 99%; only the line that starts the app and one branch that cannot occur are left out. Pyright, Ruff, and the character check pass. Before prompt 37, the tests caught all 22 errors that were planted in copies of the code, two of them only since findings 4.7 and 4.8 were fixed. The real app, run with a temporary data folder and a database with a year of data, showed the history and closed in 54 ms while a year was being read. Screenshots were checked in both themes and at the normal and the minimum size
+- **Not checked:** Linux, because GitHub runs those tests only after a push. macOS, because no such computer was available. A clock change was not tried, because the time axis comes from PyQtGraph, whose code calculates the local time of each label separately. One existing test, about a locked database, failed once in an early run and in none of 75 repetitions under load; the reason is not known
+- **Result:** Ready to commit
+
+| ID | Severity | Where | Finding | Status | Fix |
+| --- | --- | --- | --- | --- | --- |
+| 4.1 | Major | `history_view.py`, interval buttons | Clicking Hour, Day, Week, Month, or Year raised an error and did nothing | Fixed | The buttons call the right function; tested with keys and clicks |
+| 4.2 | Major | `history_graph.py`, line in the graph | The values at the line were those of the nearest point, which could be the next minute instead of the one under the line | Fixed | Averages are drawn in the middle of the time they cover, so the nearest point is the right one; tested around the limit of a minute |
+| 4.3 | Minor | `history_view.py`, custom interval | If the end was the current minute, the whole interval moved up to a minute into the past | Fixed | The offered end is not rounded up any more, so it cannot be in the future; see 4.15 |
+| 4.4 | Minor | `history_graph.py`, drawing | Moving the graphs of a month took 85 ms, most of it for the area between the lowest and highest values | Fixed | The area is drawn as bars; moving takes 46 ms |
+| 4.5 | Minor | `history_graph.py`, line in the graph | In a narrow window, the values of disk and network were cut off | Fixed | The second value is at the bottom, and long texts are shortened |
+| 4.6 | Minor | `test_storage.py` | The test that interrupts a query could run forever if the interruption came between two queries | Fixed | It interrupts repeatedly, and the number of queries is limited |
+| 4.7 | Minor | `test_history_graph.py` | The test for narrow graphs passed without the shortening of texts | Fixed | It checks that no text reaches the edge |
+| 4.8 | Minor | `test_history_view.py` | No test noticed if every graph showed the times | Fixed | Added one |
+| 4.9 | Major | `history_graph.py`, line in the graph | Found by the user: the time at the line was that of the last point, so it did not fit the times below the graph | Fixed | Shows the exact time of the line, and marks the point that has the values, with tests |
+| 4.10 | Minor | `history_graph.py`, drawing | Found by the user: the area between the lowest and highest values could hardly be seen behind the line, and nothing explained it | Fixed | The line is thinner in front of an area, and a text says what is shown |
+| 4.11 | Minor | `history_view.py`, custom interval | Found by the user: impossible times could not be entered, without a reason | Fixed | Any time can be entered, and the dialog explains the problem when a field is finished, with tests |
+| 4.12 | Minor | `widgets.py`, buttons | Found by the user: a frame stayed on the button that was clicked last, also while using shortcut keys | Fixed | Only the Tab key selects a button, with tests |
+| 4.13 | Minor | `main_window.py`, pause button | Found by the user: the disabled button was in the way on the History page | Fixed | It is hidden there, with a test |
+| 4.14 | Minor | `widgets.py`, buttons | Found by the user: Enter did not click the selected button, only Space did | Fixed | Both do, with tests |
+| 4.15 | Minor | `history_view.py`, custom interval | Found by the user: the dialog offered an end that was a minute later than the one on the page, because it was rounded up | Fixed | Both show the same minute, and an unchanged field keeps its exact time, with tests |
+| 4.16 | Minor | `typings/pyqtgraph/__init__.pyi` | Found by the user: VS Code showed eight errors, because Pylance does not accept `= ...` as a default value. Pyright on the command line does | Fixed | The functions are described without defaults; VS Code shows no errors with the file open |

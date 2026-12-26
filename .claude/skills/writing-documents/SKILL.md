@@ -10,7 +10,7 @@ description: Rules for standalone documents in the gui-resource-monitor project.
 Last checked: 2026-12-26.
 
 - **Readers:** the user, a computer science student, and the teaching assistant who grades the project on GitHub.
-- **Phase:** phases 1 (collection), 2 (live window), and 3 (storage) are built.
+- **Phase:** phases 1 (collection), 2 (live window), 3 (storage), and 4 (history) are built.
 - **Documents:** `README.md` (purpose, status, and how to install, run, and test), `SPECIFICATIONS.md` (from the course pages), `ARCHITECTURE.md` (approved plan), `DESIGN.md` (look and behavior of the interface), `PROMPT_LOG.md`, `SKILL_USAGE_LOG.md`, `SKILL_CHANGE_LOG.md`, `CODE_REVIEW_LOG.md`, `DECISION_LOG.md`.
 - **Handoffs between sessions:** kept in Claude's local memory, never in the repository.
 - **Visibility:** everything in the repository is public on GitHub.

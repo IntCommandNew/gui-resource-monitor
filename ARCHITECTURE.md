@@ -1,6 +1,6 @@
 # Architecture plan
 
-**Status:** approved on 2026-12-26. Phases 1 to 3 are built.
+**Status:** approved on 2026-12-26. Phases 1 to 4 are built.
 
 This plan explains how the app will be built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
 
@@ -54,9 +54,11 @@ resource_monitor/
         widgets.py      panels, meters, buttons, and labels
         graph.py        the live graph, made of dots
         main_window.py  header, theme, pause, and shortcuts
-        live_view.py
-        history_view.py
+        live_view.py    the page with the current values
+        history_graph.py    a graph of past values, with zoom and scrolling
+        history_view.py     the page with the past values
 tests/                  one test file per module
+typings/                types of the parts of PyQtGraph that are used
 requirements.txt        packages needed to run the app
 requirements-dev.txt    packages needed to test and check it
 .github/workflows/      runs the tests on Linux at every push
@@ -160,14 +162,15 @@ The finished `storage.py` was measured with full tables, 30 days of samples and 
 - Threads exchange data only through Qt signals.
 - The sampling thread creates the collector itself, because psutil remembers earlier CPU times separately for each thread.
 - Each thread opens its own database connection. SQLite's write-ahead log lets one thread read while the other writes.
-- Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests.
+- Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests. A new request also ends the reading of an older one.
 - Pausing the window only freezes what it shows. Sampling continues.
-- When the window closes, both threads finish their current step and stop.
+- When the window closes, the sampling thread finishes its current step, and the history thread ends its reading. Both then stop.
 
 ## Errors
 
 - **A metric cannot be read:** its value is missing in that sample, and the others continue.
 - **The database cannot be opened or written:** live monitoring continues, and the window says that history is not being saved, and why. The app tries again with every sample. It never deletes or replaces a damaged file, because the user may want to repair it.
+- **The history cannot be read:** the history view says why, and choosing an interval tries again. A database that does not exist yet is shown as an empty history.
 - **An export fails:** the window says why, and the user can choose another place.
 - Errors go to `resource_monitor.log`, next to the database. It is limited to 1 MB, plus one older file of the same size.
 

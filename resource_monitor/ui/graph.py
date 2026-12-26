@@ -8,7 +8,11 @@ from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QMouseEvent, QPainter, QPaintEvent, QPen
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
-from resource_monitor.ui.formatting import MISSING, format_age
+from resource_monitor.ui.formatting import (
+    MISSING,
+    format_age,
+    format_rate_limit,
+)
 from resource_monitor.ui.theme import Metric, faded, theme_of
 
 SPAN_SECONDS = 300
@@ -130,7 +134,7 @@ class DotGraph(QWidget):
     def scale_labels(self) -> tuple[str, str, str]:
         """Return the texts at the top, middle, and bottom."""
         if self._fixed_limit is None:
-            end = self._format_value(self._limit).replace(".0 ", " ")
+            end = format_rate_limit(self._limit)
             return end, "0", end
         return (
             self._format_value(self._limit),

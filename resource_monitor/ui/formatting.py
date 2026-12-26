@@ -7,6 +7,9 @@ from datetime import datetime
 
 MISSING = "n/a"
 
+# Shorter intervals are shown with seconds, in milliseconds.
+_SHORT_INTERVAL = 10 * 60 * 1000
+
 
 def format_percent(value: float | None, decimals: int = 0) -> str:
     """Return a percentage."""
@@ -33,6 +36,11 @@ def format_rate(value: float | None) -> str:
     return MISSING if value is None else f"{format_bytes(value)}/s"
 
 
+def format_rate_limit(value: float) -> str:
+    """Return a round rate at the end of a scale, without decimals."""
+    return format_rate(value).replace(".0 ", " ")
+
+
 def format_duration(seconds: float | None) -> str:
     """Return a duration in days, hours, and minutes."""
     if seconds is None:
@@ -40,6 +48,16 @@ def format_duration(seconds: float | None) -> str:
     hours, minutes = divmod(int(seconds) // 60, 60)
     days, hours = divmod(hours, 24)
     return f"{days} d {hours} h {minutes} min"
+
+
+def format_width(milliseconds: int) -> str:
+    """Return the time that a point covers, such as "4 s" or "2.4 h"."""
+    seconds = milliseconds / 1000
+    if seconds < 120:
+        return f"{seconds:.0f} s"
+    if seconds < 7200:
+        return f"{seconds / 60:.0f} min"
+    return f"{seconds / 3600:.1f} h"
 
 
 def format_age(seconds: int) -> str:
@@ -57,3 +75,19 @@ def format_age(seconds: int) -> str:
 def format_time(timestamp: int) -> str:
     """Return the local time of a timestamp in milliseconds."""
     return f"{datetime.fromtimestamp(timestamp / 1000):%H:%M:%S}"
+
+
+def format_moment(timestamp: int) -> str:
+    """Return the local day and time of a timestamp in milliseconds."""
+    return f"{datetime.fromtimestamp(timestamp / 1000):%d %b %H:%M:%S}"
+
+
+def format_interval(start: int, end: int) -> str:
+    """Return the local limits of an interval, as short as is clear."""
+    first = datetime.fromtimestamp(start / 1000)
+    last = datetime.fromtimestamp(end / 1000)
+    time = "%H:%M:%S" if end - start < _SHORT_INTERVAL else "%H:%M"
+    if first.date() == last.date():
+        return f"{first:%d %b %Y {time}} - {last:{time}}"
+    year = "" if first.year == last.year else " %Y"
+    return f"{first:%d %b{year} {time}} - {last:%d %b %Y {time}}"

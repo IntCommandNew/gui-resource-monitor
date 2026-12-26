@@ -39,6 +39,19 @@ METRICS = tuple(
 
 
 @dataclass(frozen=True, slots=True)
+class Interval:
+    """The time from the start until before the end."""
+
+    start: int
+    end: int
+
+    @property
+    def span(self) -> int:
+        """The length in milliseconds."""
+        return self.end - self.start
+
+
+@dataclass(frozen=True, slots=True)
 class MetricSummary:
     """Statistics about one metric in a part of an interval.
 
@@ -73,6 +86,25 @@ class Series:
 
     width: int
     points: tuple[Point, ...]
+
+    def summarize(self, metric: str) -> MetricSummary:
+        """Return the statistics of a metric in the whole interval."""
+        known = [
+            summary
+            for point in self.points
+            if (summary := point.metrics[metric]).average is not None
+        ]
+        count = sum(summary.count for summary in known)
+        if count == 0:
+            return MetricSummary(None, None, None, 0)
+        # Points with more values count more in the average.
+        total = sum((s.average or 0.0) * s.count for s in known)
+        return MetricSummary(
+            total / count,
+            min(s.minimum for s in known if s.minimum is not None),
+            max(s.maximum for s in known if s.maximum is not None),
+            count,
+        )
 
 
 class HistoryWriter:
@@ -164,6 +196,14 @@ class HistoryReader:
             query, {"start": start, "end": end, "group": group}
         )
         return Series(width, tuple(_make_point(row) for row in rows))
+
+    def interrupt(self) -> None:
+        """End a running `read`, which then raises `sqlite3.Error`.
+
+        Unlike the other methods, this may be called from any thread,
+        but not after `close`.
+        """
+        self._connection.interrupt()
 
     def close(self) -> None:
         """Close the database."""

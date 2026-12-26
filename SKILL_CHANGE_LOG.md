@@ -60,3 +60,12 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-26 21:12 | 34 | `writing-documents` | Updated the phase | Phase 3 was built |
 | 2026-12-26 21:12 | 34 | `designing-ui` | Updated the phase | Phase 3 was built |
 | 2026-12-26 21:12 | 34 | `reviewing-phase` | Updated the phase | Phase 3 was built |
+| 2026-12-26 22:07 | 35 | `testing` | Noted that the tests of phase 3 pass on Linux | First run on GitHub |
+| 2026-12-26 22:37 | 36 | `designing-ui` | Updated the phase, and added the navigation and the layout of the history | Phase 4 was built |
+| 2026-12-26 22:37 | 36 | `writing-code` | Updated the phase, and added notes about PyQtGraph and signals | Phase 4 was built, and two of these points caused errors |
+| 2026-12-26 22:37 | 36 | `testing` | Updated the phase, and added how to test the mouse on a history graph | Phase 4 was built |
+| 2026-12-26 22:37 | 36 | `writing-documentation` | Updated the phase | Phase 4 was built |
+| 2026-12-26 22:37 | 36 | `writing-documents` | Updated the phase | Phase 4 was built |
+| 2026-12-26 22:37 | 36 | `reviewing-phase` | Updated the phase | Phase 4 was built |
+| 2026-12-26 23:28 | 37 | `designing-ui` | Added what the user prefers for unusable controls and the focus | Feedback of the user on phase 4 |
+| 2026-12-27 00:42 | 39 | `writing-code` | Added how to write defaults in `typings` | Pylance reported errors that Pyright does not |

@@ -8,10 +8,19 @@ from resource_monitor.ui.formatting import (
     format_age,
     format_bytes,
     format_duration,
+    format_interval,
+    format_moment,
     format_percent,
     format_rate,
+    format_rate_limit,
     format_time,
+    format_width,
 )
+
+
+def to_timestamp(local: datetime) -> int:
+    """Return the timestamp of a local time in milliseconds."""
+    return int(local.timestamp() * 1000)
 
 
 class TestFormatPercent:
@@ -111,3 +120,74 @@ class TestFormatTime:
         local = datetime(2026, 1, 31, 14, 5, 9)
 
         assert format_time(int(local.timestamp() * 1000)) == "14:05:09"
+
+
+class TestFormatRateLimit:
+    """Tests for `format_rate_limit`."""
+
+    def test_given_round_limit_when_formatting_then_has_no_decimals(
+        self,
+    ) -> None:
+        """The ends of a scale are always round."""
+        assert format_rate_limit(5 * 1024**2) == "5 MB/s"
+
+
+class TestFormatMoment:
+    """Tests for `format_moment`."""
+
+    def test_given_timestamp_when_formatting_then_shows_local_time(
+        self,
+    ) -> None:
+        """The day is shown too, because history covers many."""
+        moment = datetime(2026, 3, 5, 14, 7, 9)
+
+        assert format_moment(to_timestamp(moment)) == "05 Mar 14:07:09"
+
+
+class TestFormatInterval:
+    """Tests for `format_interval`."""
+
+    @pytest.mark.parametrize(
+        ("start", "end", "text"),
+        [
+            (
+                datetime(2026, 3, 5, 14, 0),
+                datetime(2026, 3, 5, 15, 0),
+                "05 Mar 2026 14:00 - 15:00",
+            ),
+            (
+                datetime(2026, 3, 5, 14, 0, 5),
+                datetime(2026, 3, 5, 14, 0, 20),
+                "05 Mar 2026 14:00:05 - 14:00:20",
+            ),
+            (
+                datetime(2026, 3, 5, 14, 0),
+                datetime(2026, 4, 5, 14, 0),
+                "05 Mar 14:00 - 05 Apr 2026 14:00",
+            ),
+            (
+                datetime(2025, 12, 31, 14, 0),
+                datetime(2026, 1, 1, 14, 0),
+                "31 Dec 2025 14:00 - 01 Jan 2026 14:00",
+            ),
+        ],
+    )
+    def test_given_interval_when_formatting_then_repeats_nothing(
+        self, start: datetime, end: datetime, text: str
+    ) -> None:
+        """The day, year, and seconds appear only where needed."""
+        assert format_interval(to_timestamp(start), to_timestamp(end)) == text
+
+
+class TestFormatWidth:
+    """Tests for `format_width`."""
+
+    @pytest.mark.parametrize(
+        ("seconds", "text"),
+        [(4, "4 s"), (119, "119 s"), (120, "2 min"), (31_560, "8.8 h")],
+    )
+    def test_given_width_when_formatting_then_uses_fitting_unit(
+        self, seconds: int, text: str
+    ) -> None:
+        """The text stays short from an hour to a year."""
+        assert format_width(seconds * 1000) == text

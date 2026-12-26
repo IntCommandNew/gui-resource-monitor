@@ -63,3 +63,25 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-26 21:12 | 34 | `reviewing-phase` | Review of phase 3 | One major and two minor findings, all fixed |
 | 2026-12-26 21:12 | 34 | `writing-documents` | The README, the plan, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
 | 2026-12-26 22:06 | 35 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
+| 2026-12-26 22:37 | 36 | `designing-ui` | Sketches for the user, and the history page | Layout agreed, checked with screenshots at two sizes |
+| 2026-12-26 22:37 | 36 | `writing-code` | Writing the history thread, the graph, and the page | Ruff, Pyright, and the character check pass |
+| 2026-12-26 22:37 | 36 | `writing-documentation` | Docstrings of the new code and tests | Ruff's documentation rules pass |
+| 2026-12-26 22:37 | 36 | `testing` | Tests for phase 4 | 365 tests pass, 99% coverage |
+| 2026-12-26 22:37 | 36 | `reviewing-phase` | Review of phase 4 | Two major and six minor findings, all fixed |
+| 2026-12-26 22:37 | 36 | `writing-documents` | The README, the plan, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-26 23:28 | 37 | `designing-ui` | Changes to the buttons, the dialog, and the history graphs | Checked with screenshots, also of real data |
+| 2026-12-26 23:28 | 37 | `writing-code` | The same changes | Ruff, Pyright, and the character check pass |
+| 2026-12-26 23:28 | 37 | `writing-documentation` | Docstrings of the changed code | Ruff's documentation rules pass |
+| 2026-12-26 23:28 | 37 | `testing` | Tests for the changed behavior | 386 tests pass, 99% coverage |
+| 2026-12-26 23:28 | 37 | `reviewing-phase` | Adding the problems to review 4 | One major and four minor findings, all fixed |
+| 2026-12-26 23:28 | 37 | `writing-documents` | The README, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-26 23:58 | 38 | `designing-ui` | The Enter key on buttons, and the times that the dialog offers | `DESIGN.md` updated |
+| 2026-12-26 23:58 | 38 | `writing-code` | The same changes | Ruff, Pyright, and the character check pass |
+| 2026-12-26 23:58 | 38 | `writing-documentation` | Docstrings of the changed code | Ruff's documentation rules pass |
+| 2026-12-26 23:58 | 38 | `testing` | Tests for both changes | 391 tests pass, 99% coverage |
+| 2026-12-26 23:58 | 38 | `reviewing-phase` | Adding the problems to review 4 | Two minor findings, both fixed |
+| 2026-12-26 23:58 | 38 | `writing-documents` | The README, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-27 00:42 | 39 | `writing-code` | Correcting the types of PyQtGraph | Pylance, Pyright, and Ruff report nothing |
+| 2026-12-27 00:42 | 39 | `reviewing-phase` | Adding the problem to review 4 | One minor finding, fixed |
+| 2026-12-27 00:42 | 39 | `writing-documents` | A clearer sentence in `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-27 00:48 | 40 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |

@@ -705,3 +705,108 @@ None.
 
 - The answer to whether phase 3 should be committed and pushed.
 - Committed phase 3 to `main`, with the log updates left over from prompt 33, and pushed it to GitHub.
+
+## Prompt 36
+
+- **Sent:** 2026-12-26 22:10
+- **Execution time:** 26 min 38 s
+
+### Prompt
+
+> start phase 4
+
+### Attachments
+
+None.
+
+### Summary
+
+- Asked the user about the layout and the navigation, with sketches. The user chose graphs below each other, and two tabs in the header.
+- Built phase 4: a History page with preset and custom intervals, zoom, scrolling, a choice of metrics, and the average, lowest, and highest values of the visible interval.
+- Added a second background thread that reads the history, so that the window never waits for it.
+- Added tests. All 365 tests pass with Python 3.14 and 3.13.
+- Reviewed the phase. Two major and six minor findings, all fixed.
+- Updated the README, the plan, `DESIGN.md`, the decision log, and the skills. Nothing was committed.
+
+## Prompt 37
+
+- **Sent:** 2026-12-26 23:24
+- **Execution time:** 4 min 24 s
+
+### Prompt
+
+> it's nice, but I have some problems. we should remove the border added on the last pressed button since it's unnecessary and, as it is set now, it can cause confusion since it doesn't update with the equivalent keybord input. the pause button should also just be removed when on the history page instead of beeing disabled. the custom input time doesn't let me set a wrong interval (with the exception of the same time for both 'from' and 'to' time when I get an error message in the window) but it would be better for the user to let him set an invalid input and explain what is wrong with the input after he finished editing a field. the visual display of the line reading for time doesn't really align with the time reading on the bottom. I need to be a bunch of pixels to the right of the mark for the time to update on the line reading. this is because we only show the data for the reading that is discrete, but the graph line is continuous. how can we make this less confusing? also, where is the settings file localy saved? on the history graphs I only see a continous line, but, from what you described, there should be more data visible on it.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Clicking a button no longer leaves a frame on it. The frame appears only when moving between buttons with the Tab key.
+- The pause button is hidden on the History page.
+- Any time can be entered as a custom interval. The dialog explains what is wrong when a field is finished.
+- The time at the line now fits the times below the graphs, and a dot marks the point that the values belong to.
+- Told the user where the settings file is, and added the path to the README.
+- Checked the user's own history: the area between the lowest and highest values was there, but hidden by the line. The line is now thinner, and a text says what the graph shows.
+- All 386 tests pass with Python 3.14 and 3.13. Nothing was committed.
+
+## Prompt 38
+
+- **Sent:** 2026-12-26 23:57
+- **Execution time:** 1 min 6 s
+
+### Prompt
+
+> better. regarding the button selection, TAB selects a button, but ENTER doesn't action it. also, when I select the custom option, the time set for the 'to' option is one second in the future from the time that is displayed as beeing the set interval in the upper left corner. why?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Enter now clicks the button that was selected with the Tab key. Before, only Space did.
+- Explained that the dialog rounded the end up to a whole minute, while the page rounds down. Both now show the same minute, and fields that are not changed keep their exact time.
+- All 391 tests pass with Python 3.14 and 3.13. Nothing was committed.
+
+## Prompt 39
+
+- **Sent:** 2026-12-27 00:40
+- **Execution time:** 1 min 35 s
+
+### Prompt
+
+<!-- markdownlint-disable MD050 -->
+<!-- pyml disable-next-line strong-style-->
+> @typings/pyqtgraph/__init__.pyi has flagged errors. also, what exactly does '- If the values at the marked moment do not fit next to the line, the highest ones are left out.' mean?
+
+<!-- markdownlint-enable MD050 -->
+
+### Attachments
+
+- A reference to the project's file `typings/pyqtgraph/__init__.pyi`, which describes the types of PyQtGraph.
+
+### Summary
+
+- Removed eight errors that VS Code showed in that file. They came from a way to write default values that VS Code's checker does not accept.
+- Explained the sentence in `DESIGN.md` about values that do not fit next to the marking line, and made it clearer.
+- Nothing was committed.
+
+## Prompt 40
+
+- **Sent:** 2026-12-27 00:48
+- **Execution time:** 0 min 8 s
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- The answer to whether phase 4 should be committed and pushed.
+- Committed phase 4 to `main`, with the log updates left over from prompt 35, and pushed it to GitHub.

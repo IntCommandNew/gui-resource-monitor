@@ -1,8 +1,9 @@
 """Tests for the database of past samples."""
 
 import sqlite3
-from collections.abc import Callable, Iterable, Iterator
-from contextlib import closing
+import threading
+from collections.abc import Callable, Generator, Iterable, Iterator
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -18,9 +19,15 @@ from resource_monitor.storage import (
     HistoryReader,
     HistoryWriter,
     MetricSummary,
+    Point,
     Series,
 )
-from tests.samples import START, make_missing_sample, make_sample
+from tests.samples import (
+    START,
+    make_missing_sample,
+    make_sample,
+    make_series,
+)
 
 type Save = Callable[[Iterable[Sample]], None]
 
@@ -53,6 +60,33 @@ def count_rows(path: Path, table: str) -> int:
     with closing(sqlite3.connect(path)) as connection:
         query = f"SELECT count(*) FROM {table}"
         return connection.execute(query).fetchone()[0]
+
+
+@contextmanager
+def interruptions(reader: HistoryReader) -> Generator[None]:
+    """Interrupt the reader again and again from another thread.
+
+    A single interruption could come between two queries.
+    """
+    done = threading.Event()
+
+    def interrupt() -> None:
+        while not done.wait(0.001):
+            reader.interrupt()
+
+    thread = threading.Thread(target=interrupt)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join()
+
+
+def read_often(reader: HistoryReader) -> None:
+    """Read the same interval many times, for several seconds."""
+    for _ in range(100_000):
+        reader.read(START, START + DAY)
 
 
 @pytest.fixture
@@ -350,3 +384,38 @@ class TestHistoryReader:
             HistoryReader(path)
 
         assert not path.exists()
+
+    def test_given_running_query_when_interrupting_then_it_ends(
+        self, path: Path, save: Save
+    ) -> None:
+        """Nobody has to wait for an answer that is not needed."""
+        save([make_sample()])
+        with (
+            closing(HistoryReader(path)) as reader,
+            interruptions(reader),
+            pytest.raises(sqlite3.OperationalError, match="interrupted"),
+        ):
+            read_often(reader)
+
+
+class TestSeries:
+    """Tests for `Series`."""
+
+    def test_given_points_when_summarizing_then_weighs_by_count(self) -> None:
+        """A point with more values counts more in the average."""
+        points = (
+            Point(START, {"cpu_percent": MetricSummary(10.0, 5.0, 20.0, 3)}),
+            Point(START, {"cpu_percent": MetricSummary(50.0, 40.0, 90.0, 1)}),
+            Point(START, {"cpu_percent": UNKNOWN}),
+        )
+
+        summary = Series(SECOND, points).summarize("cpu_percent")
+
+        assert summary == MetricSummary(20.0, 5.0, 90.0, 4)
+
+    @pytest.mark.parametrize("series", [make_series(), make_series(None)])
+    def test_given_no_values_when_summarizing_then_is_unknown(
+        self, series: Series
+    ) -> None:
+        """Missing data has no statistics, instead of zeros."""
+        assert series.summarize("cpu_percent") == UNKNOWN

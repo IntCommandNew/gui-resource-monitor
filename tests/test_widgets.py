@@ -3,6 +3,7 @@
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QImage
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
@@ -252,3 +253,37 @@ class TestKeyButton:
         qtbot.waitUntil(button.hasFocus)
 
         assert button.grab().toImage() != before
+
+    @pytest.mark.parametrize("action", ["setChecked", "setDisabled"])
+    def test_given_state_when_drawing_then_looks_different(
+        self, qtbot: QtBot, action: str
+    ) -> None:
+        """Checked and disabled buttons can be recognized."""
+        button = prepare(KeyButton("C", "CPU"), qtbot)
+        button.setCheckable(True)
+        before = button.grab().toImage()
+
+        getattr(button, action)(True)
+
+        assert button.grab().toImage() != before
+
+    @pytest.mark.parametrize(
+        ("key", "clicks"),
+        [
+            (Qt.Key.Key_Return, 1),
+            (Qt.Key.Key_Enter, 1),
+            (Qt.Key.Key_Space, 1),
+            (Qt.Key.Key_A, 0),
+        ],
+    )
+    def test_given_selected_button_when_pressing_key_then_clicks(
+        self, qtbot: QtBot, key: Qt.Key, clicks: int
+    ) -> None:
+        """Both Enter keys and Space use the button."""
+        button = prepare(KeyButton("P", "Pause"), qtbot)
+        received: list[bool] = []
+        button.clicked.connect(lambda: received.append(True))
+
+        QTest.keyClick(button, key)
+
+        assert len(received) == clicks

@@ -6,12 +6,12 @@ Python Project: Iacob David-Gabriel (3B4)
 
 ## Status
 
-The app shows the metrics live in a window and saves them in a database. Showing the history and exporting it follow in the next phases.
+The app shows the metrics live in a window, saves them in a database, and shows the past year in graphs that can be zoomed. Exporting follows in the next phase.
 
 - [x] Phase 1: resource data collection
 - [x] Phase 2: GUI design and real-time display
 - [x] Phase 3: data storage and historical logging
-- [ ] Phase 4: historical data visualization
+- [x] Phase 4: historical data visualization
 - [ ] Phase 5: exporting graphs and reports
 - [ ] Phase 6: testing, performance optimization, and refinement
 
@@ -22,7 +22,7 @@ The app shows the metrics live in a window and saves them in a database. Showing
 | Language | Python 3.14 (3.13 also supported) |
 | System metrics | psutil |
 | Interface | PySide6 |
-| Graphs | Drawn with Qt; PyQtGraph for the history (from phase 4) |
+| Graphs | Drawn with Qt (live) and PyQtGraph (history) |
 | Storage | SQLite |
 | Tests | pytest, pytest-qt, pytest-cov |
 | Code and document checks | Ruff, Pyright, PyMarkdown |
@@ -38,17 +38,34 @@ python -m pip install -r requirements.txt
 python -m resource_monitor
 ```
 
-The window shows the last five minutes of CPU, memory, disk, and network use, and the programs that use the most. The metrics are updated every second, and the programs every two seconds. Close the window to stop.
+The Live page shows the last five minutes of CPU, memory, disk, and network use, and the programs that use the most. The metrics are updated every second, and the programs every two seconds. Close the window to stop.
+
+The History page shows the same metrics in any interval of the last year, with their average, lowest, and highest values. In long intervals, a line shows averages, and the paler area behind it reaches from the lowest to the highest values. In intervals of up to about 17 minutes, the line goes through every sample. The page says which of the two it shows. Turn the mouse wheel over a graph to zoom, and drag it to scroll. The page does not move on by itself: choose the interval again to see the newest samples.
+
+These keys work on both pages:
 
 | Key | Action |
 | --- | --- |
-| P | Pause or resume |
+| V, H | Open the Live or the History page |
+| P | Pause or resume (only Live) |
 | T | Switch between the dark and light theme |
 | L | Turn the line that shows the values of one moment on or off |
 | Left, Right | Move that line, as pointing at a graph does |
+| Tab, then Enter or Space | Select a button, and click it |
 | Ctrl+Q | Quit |
 
-The theme, the line setting, and the window's size are saved in a settings file of the user.
+These work on the History page:
+
+| Key | Action |
+| --- | --- |
+| F1 to F5 | Show the last hour, day, week, month, or year |
+| F6 | Enter an own interval |
+| Page Up, Page Down | Move to earlier or later times |
+| +, - | Zoom in or out |
+| 0 | Return to the chosen interval |
+| C, M, D, N | Show or hide CPU, memory, disk, or network |
+
+The theme, the line setting, and the window's size are saved in a settings file. On Windows, this is `%APPDATA%\Resource Monitor\window.ini`.
 
 ## Saved data
 

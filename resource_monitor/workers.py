@@ -1,17 +1,23 @@
-"""The background thread that reads and saves the metrics."""
+"""The background threads that save samples and read the history."""
 
 import logging
 import sqlite3
 import time
 from pathlib import Path
-from threading import Event
+from threading import Condition, Event
 
 from PySide6.QtCore import QObject, QThread, Signal
 
 from resource_monitor.collector import Collector
 from resource_monitor.processes import ProgramTracker
 from resource_monitor.sample import Sample
-from resource_monitor.storage import HistoryWriter
+from resource_monitor.storage import (
+    SECOND,
+    HistoryReader,
+    HistoryWriter,
+    Interval,
+    Series,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -115,3 +121,104 @@ class SamplingThread(QThread):
         if self._writer is not None:
             self._writer.close()
             self._writer = None
+
+
+class HistoryThread(QThread):
+    """Reads intervals of the history until it is stopped.
+
+    Only the newest request matters. A new one replaces a request that
+    is waiting, and ends one that is being read.
+
+    Signals:
+        loaded: The requested `Interval` and its `Series`.
+        failed: The requested `Interval`, and why it cannot be read.
+    """
+
+    loaded = Signal(object, object)
+    failed = Signal(object, str)
+
+    def __init__(
+        self, database_path: Path, parent: QObject | None = None
+    ) -> None:
+        """Prepare the thread. Call `start` to begin answering.
+
+        Args:
+            database_path: The database that `SamplingThread` fills. It
+                does not have to exist yet.
+            parent: The Qt object that owns the thread.
+        """
+        super().__init__(parent)
+        self._database_path = database_path
+        # Protects the attributes below, which two threads use.
+        self._changed = Condition()
+        self._waiting: Interval | None = None
+        self._reader: HistoryReader | None = None
+        self._stopping = False
+
+    def request(self, interval: Interval) -> None:
+        """Ask for an interval, instead of any earlier one."""
+        with self._changed:
+            self._waiting = interval
+            self._wake()
+
+    def stop(self) -> None:
+        """Stop reading, and wait until the thread has ended.
+
+        A stopped thread cannot be started again.
+        """
+        with self._changed:
+            self._stopping = True
+            self._wake()
+        self.wait()
+
+    def run(self) -> None:
+        """Answer requests until stopped. Runs in the new thread."""
+        while (interval := self._next_request()) is not None:
+            try:
+                series = self._read(interval)
+            except (sqlite3.Error, OSError) as error:
+                if self._is_outdated():
+                    continue
+                problem = f"{self._database_path}: {error}"
+                logger.error("Cannot read history from %s", problem)
+                self.failed.emit(interval, problem)
+            else:
+                self.loaded.emit(interval, series)
+
+    def _wake(self) -> None:
+        """End what the thread is doing. The lock must be held."""
+        if self._reader is not None:
+            self._reader.interrupt()
+        self._changed.notify()
+
+    def _next_request(self) -> Interval | None:
+        """Wait for a request. Return None when it is time to stop."""
+        with self._changed:
+            self._changed.wait_for(
+                lambda: self._stopping or self._waiting is not None
+            )
+            interval, self._waiting = self._waiting, None
+            return None if self._stopping else interval
+
+    def _is_outdated(self) -> bool:
+        """Return whether nobody needs the current request any more."""
+        with self._changed:
+            return self._stopping or self._waiting is not None
+
+    def _read(self, interval: Interval) -> Series:
+        """Read an interval, which is empty if nothing was ever saved.
+
+        The database is opened each time, which takes little time and
+        works again after the file was missing or replaced.
+        """
+        if not self._database_path.exists():
+            return Series(SECOND, ())
+        reader = HistoryReader(self._database_path)
+        try:
+            with self._changed:
+                self._reader = reader
+            return reader.read(interval.start, interval.end)
+        finally:
+            with self._changed:
+                self._reader = None
+            reader.close()

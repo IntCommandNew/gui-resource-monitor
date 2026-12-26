@@ -1,8 +1,22 @@
 """Small building blocks that give the window its terminal look."""
 
 from PySide6.QtCore import QEvent, QRectF, QSize, Qt
-from PySide6.QtGui import QFont, QPainter, QPaintEvent, QPalette, QPen
-from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QWidget
+from PySide6.QtGui import (
+    QFont,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+    QPalette,
+    QPen,
+)
+from PySide6.QtWidgets import (
+    QApplication,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QWidget,
+)
 
 from resource_monitor.ui.theme import Metric, faded, theme_of
 
@@ -189,7 +203,12 @@ class Meter(QWidget):
 
 
 class KeyButton(QPushButton):
-    """A flat button that shows its shortcut key before its text."""
+    """A flat button that shows its shortcut key before its text.
+
+    A checked button has bold text over a line, and a disabled one has
+    muted text. A frame shows the button that was selected with the Tab
+    key. Clicking does not select a button.
+    """
 
     def __init__(self, key: str, *texts: str) -> None:
         """Create a button. The caller connects the shortcut itself.
@@ -203,6 +222,9 @@ class KeyButton(QPushButton):
         super().__init__(texts[0])
         self._key = key
         self._longest = max(texts, key=len)
+        # A click would leave the frame on the last button used, and
+        # the shortcut keys would not move it.
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_Hover)
         self.setToolTip(f"Shortcut: {key}")
 
@@ -218,13 +240,27 @@ class KeyButton(QPushButton):
         """Return the full size, so that the text is never cut."""
         return self.sizeHint()
 
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802
+        """Click the button with Enter too, not only with Space."""
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            self.click()
+        else:
+            super().keyPressEvent(event)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
+        """Remove the frame of any button when the mouse is used."""
+        selected = QApplication.focusWidget()
+        if isinstance(selected, KeyButton):
+            selected.clearFocus()
+        super().mousePressEvent(event)
+
     def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802
         """Draw the button for its current state."""
         theme = theme_of(self)
         color = theme.button
         if self.isDown():
             color = theme.dim
-        elif self.underMouse():
+        elif self.underMouse() and self.isEnabled():
             color = theme.button_hover
         painter = QPainter(self)
         painter.fillRect(self.rect(), color)
@@ -236,14 +272,25 @@ class KeyButton(QPushButton):
 
         cell = self.fontMetrics().horizontalAdvance("0")
         box = self.rect().adjusted(2 * cell, 0, 0, 0)
-        painter.setPen(theme.text)
+        text_color = theme.text if self.isEnabled() else theme.muted
+        font = self.font()
+        font.setBold(self.isChecked())
+        painter.setFont(font)
+        painter.setPen(text_color)
         painter.drawText(
             box.adjusted((len(self._key) + 1) * cell, 0, 0, 0),
             _LEFT,
             self.text(),
         )
-        font = self.font()
+        if self.isChecked():
+            painter.fillRect(
+                2 * cell,
+                self.height() - 4,
+                self.width() - 4 * cell,
+                2,
+                theme.text,
+            )
         font.setBold(True)
         painter.setFont(font)
-        painter.setPen(theme.key)
+        painter.setPen(theme.key if self.isEnabled() else theme.muted)
         painter.drawText(box, _LEFT, self._key)

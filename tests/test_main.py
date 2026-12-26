@@ -11,8 +11,9 @@ from PySide6.QtCore import QLoggingCategory, QObject, QSettings, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
 from resource_monitor import __main__ as app
+from resource_monitor.storage import Interval
 from resource_monitor.ui.main_window import MainWindow
-from tests.samples import DETAILS, TOP, make_sample, texts
+from tests.samples import DETAILS, TOP, make_sample, make_series, texts
 
 
 class FakeThread(QObject):
@@ -33,6 +34,34 @@ class FakeThread(QObject):
         self.sampled.emit(make_sample(cpu=37.0), DETAILS)
         self.programs_updated.emit(TOP)
         self.saving_changed.emit("disk full")
+
+    def stop(self) -> None:
+        """Remember the call."""
+        self.stopped = True
+
+
+class FakeHistoryThread(QObject):
+    """Answers every request at once, and remembers being stopped."""
+
+    loaded = Signal(object, object)
+    failed = Signal(object, str)
+
+    def __init__(self) -> None:
+        """Create a thread that finds data."""
+        super().__init__()
+        self.stopped = False
+        self.problem = ""
+        self.database_path = Path()
+
+    def start(self) -> None:
+        """Do nothing until a request arrives."""
+
+    def request(self, interval: Interval) -> None:
+        """Send one point, or the problem if there is one."""
+        if self.problem:
+            self.failed.emit(interval, self.problem)
+        else:
+            self.loaded.emit(interval, make_series(43.0))
 
     def stop(self) -> None:
         """Remember the call."""
@@ -119,6 +148,21 @@ def thread(
     signal.signal(signal.SIGINT, handler)
 
 
+@pytest.fixture(autouse=True)
+def history_thread(
+    monkeypatch: pytest.MonkeyPatch, qapp: QApplication
+) -> FakeHistoryThread:
+    """Replace the thread that reads the history."""
+    fake = FakeHistoryThread()
+
+    def make_thread(database_path: Path) -> FakeHistoryThread:
+        fake.database_path = database_path
+        return fake
+
+    monkeypatch.setattr(app, "HistoryThread", make_thread)
+    return fake
+
+
 class TestMain:
     """Tests for `main`."""
 
@@ -126,6 +170,7 @@ class TestMain:
     def test_given_running_app_when_closing_then_stops_thread(
         self,
         thread: FakeThread,
+        history_thread: FakeHistoryThread,
         monkeypatch: pytest.MonkeyPatch,
         action: Callable[[], None],
     ) -> None:
@@ -136,6 +181,7 @@ class TestMain:
 
         assert code == 0
         assert thread.stopped
+        assert history_thread.stopped
 
     def test_given_started_thread_when_it_sends_then_window_shows_it(
         self, thread: FakeThread, monkeypatch: pytest.MonkeyPatch
@@ -152,18 +198,47 @@ class TestMain:
             "History is not being saved. disk full",
         } <= set(fake_app.window_texts)
 
+    @pytest.mark.parametrize(
+        ("problem", "expected"),
+        [("", "43%"), ("disk error", "The history could not be read.")],
+    )
+    def test_given_history_when_opening_it_then_window_shows_answer(
+        self,
+        thread: FakeThread,
+        history_thread: FakeHistoryThread,
+        monkeypatch: pytest.MonkeyPatch,
+        problem: str,
+        expected: str,
+    ) -> None:
+        """Requests reach the thread, and its answers the window."""
+        history_thread.problem = problem
+        shown: list[str] = []
+
+        def look_at_history() -> None:
+            find_window().open_history()
+            shown.extend(texts(find_window()))
+            close_window()
+
+        monkeypatch.setattr(app, "QApplication", FakeApp(look_at_history))
+
+        app.main()
+
+        assert expected in "\n".join(shown)
+
     def test_given_data_folder_when_starting_then_database_is_there(
         self,
         thread: FakeThread,
+        history_thread: FakeHistoryThread,
         monkeypatch: pytest.MonkeyPatch,
         tmp_path: Path,
     ) -> None:
-        """The samples are saved in the user's data folder."""
+        """Both threads use the file in the user's data folder."""
         monkeypatch.setattr(app, "QApplication", FakeApp(close_window))
 
         app.main()
 
         assert thread.database_path == tmp_path / "data" / "history.db"
+        assert history_thread.database_path == thread.database_path
 
     def test_given_unreadable_screen_profile_when_starting_then_is_quiet(
         self,

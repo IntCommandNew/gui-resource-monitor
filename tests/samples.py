@@ -8,6 +8,7 @@ from resource_monitor.sample import (
     Sample,
     TopPrograms,
 )
+from resource_monitor.storage import METRICS, MetricSummary, Point, Series
 
 GIB = 1024**3
 MIB = 1024**2
@@ -57,3 +58,30 @@ def texts(widget: QWidget) -> list[str]:
     """Return the text of every label that is not empty."""
     labels = widget.findChildren(QLabel)
     return [label.text() for label in labels if label.text()]
+
+
+def make_series(
+    *values: float | None, width: int = 1000, spread: float = 0.0
+) -> Series:
+    """Return a series with one point after the other from the start.
+
+    Every metric has the given average, and a lowest and highest value
+    that are the spread away from it. None makes a point without values.
+    """
+    return Series(
+        width,
+        tuple(
+            make_point(index * width, value, spread)
+            for index, value in enumerate(values)
+        ),
+    )
+
+
+def make_point(
+    offset: int, value: float | None, spread: float = 0.0
+) -> Point:
+    """Return a point that many milliseconds after the start."""
+    summary = MetricSummary(None, None, None, 0)
+    if value is not None:
+        summary = MetricSummary(value, value - spread, value + spread, 1)
+    return Point(START + offset, dict.fromkeys(METRICS, summary))

@@ -259,3 +259,35 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** If the database cannot be used, the window says why and the app tries again with every sample. The file stays as it is, and the README explains how to start a new one.
 - **Why:** The file may hold a year of history that can still be repaired, and a locked file or a full disk usually recovers without help.
 - **Alternatives:** Renaming the damaged file and starting a new one automatically, which saves the user a step but can hide that the history is gone.
+
+## 33. Show the history as graphs below each other, on its own tab
+
+- **Date:** 2026-12-26 (prompt 36)
+- **Status:** Accepted
+- **Decision:** The header has two tabs, Live and History. The history has one wide graph for each metric, below each other on the same time axis, with the statistics next to each graph.
+- **Why:** The user chose both after comparing sketches. The assistant recommended them because the graphs show what else happened when something was slow, and the tabs always show where the user is.
+- **Alternatives:** One large graph for one metric at a time, or a grid of two by two graphs. For the navigation, one button that switches the page, or a separate window.
+
+## 34. Read the visible interval again after every zoom
+
+- **Date:** 2026-12-26 (prompt 36)
+- **Status:** Accepted
+- **Decision:** After each zoom or movement, the visible interval is read from the database again, as at most about 1,000 points. A new request ends the reading of an older one.
+- **Why:** Zooming in shows more detail, and the statistics always describe exactly what is visible. Ending old requests matters because reading a year takes about 3 s, which would delay the next answer and the closing of the window.
+- **Alternatives:** Loading all samples once and zooming in memory, which needs far more memory and time, or stretching the points that were already read, which shows no more detail.
+
+## 35. Describe the types of PyQtGraph in the project
+
+- **Date:** 2026-12-26 (prompt 36)
+- **Status:** Accepted
+- **Decision:** `typings/pyqtgraph` lists the types of the few parts of PyQtGraph that the app uses.
+- **Why:** PyQtGraph has no types, and decision 25 requires that all code passes Pyright in strict mode without silencing it.
+- **Alternatives:** Silencing the errors in the files that use PyQtGraph, which would also hide real mistakes there.
+
+## 36. Show the exact time at the line, and mark the point with the value
+
+- **Date:** 2026-12-26 (prompt 37)
+- **Status:** Accepted
+- **Decision:** On the History page, the time next to the marking line is exactly that of the line. The values are those of the nearest point, which is marked with a dot.
+- **Why:** The user noticed that the time changed only some pixels after the mark on the axis, because it was the time of the last sample. The line in the graph is continuous, but the samples are not, and the dot shows this.
+- **Alternatives:** Letting the marking line jump from point to point, which moves unevenly under the mouse and still does not fit the marks, because samples are not taken at whole seconds. Calculating values between two points, which would show values that were never measured.

@@ -13,8 +13,11 @@ The window looks like a monitor in a terminal, such as btop, but works like a no
 
 ## Layout
 
+The header has a tab for each page, and the open one is marked. The Live page:
+
 ```text
-Status              Time     [L Hide line] [T Light theme] [P Pause]
+[V Live] [H History]         [P Pause] [L Hide line] [T Light theme]
+Status                       Time
 +- CPU ------------------------------------------------ up 0 d 6 h --+
 | graph of the last 5 minutes                  | values and cores    |
 +--------------------------------------------------------------------+
@@ -26,10 +29,24 @@ Status              Time     [L Hide line] [T Light theme] [P Pause]
 Keys
 ```
 
+The History page, below the same header:
+
+```text
+[F1 Hour] [F2 Day] [F3 Week] [F4 Month] [F5 Year] [F6 Custom...]
+Interval               [PgUp Earlier] [PgDn Later] [0 Reset zoom]
+Show [C CPU] [M Memory] [D Disk] [N Network]               Message
++- CPU --------------------------------------------------------------+
+| graph of the interval                   | average, lowest, highest |
++--------------------------------------------------------------------+
++- Memory, Disk, and Network, each the same, below each other -------+
+Keys
+```
+
+- All graphs of the history have the same width and time axis. The times are below the last one.
 - Extra room goes to the graphs. The window starts at 1120 by 700 pixels and remembers its last size.
 - When there is not enough room, the content scrolls instead of being cut.
 - Spacing between parts is 4, 8, 12, or 24 pixels. Corners are square.
-- History gets its own view in phase 4. Until then, no control for it is shown.
+- Pausing is possible only on the Live page, so its button is hidden on the other. It is the first of the three, so that the others stay in place.
 
 ## Colors
 
@@ -61,12 +78,24 @@ Keys
 
 ## Graphs
 
-- Every graph shows the last five minutes, with the newest value on the right.
+These rules apply to both pages:
+
 - Percentages always go from 0 to 100. Disk and network use the next round number above the highest visible value, and at least 100 KB/s.
 - Disk and network show two series: read and received grow up from the middle, and write and sent grow down, on the same scale.
-- When several samples share a column, it shows the highest, so that short peaks stay visible.
-- Zero is one dot, and missing data is empty.
+- Missing data is empty.
 - Pointing at one graph marks the same moment in all four, with a line and the exact values. The arrow keys do the same. The line button turns this off and on, and the choice is remembered.
+
+The Live page draws dots:
+
+- Every graph shows the last five minutes, with the newest value on the right.
+- When several samples share a column, it shows the highest, so that short peaks stay visible. Zero is one dot.
+
+The History page draws lines, because dots are too coarse for zooming:
+
+- If a point stands for several samples, a thin line shows the averages. A paler area behind it reaches from the lowest to the highest values, so that short peaks stay visible. Otherwise, a thicker line goes through every sample. A text above the graphs says which of the two is shown.
+- An average is drawn in the middle of the time that it covers.
+- The time at the marked moment is exactly that of the marking line, so it fits the times below the graphs. The values are those of the nearest point, which has a dot.
+- The text at the marking line shows the average and, if it differs, the highest value of the point, such as "22% (max 31%)". If the graph is too narrow for this text, the part in parentheses is left out.
 
 ## States
 
@@ -77,9 +106,14 @@ Keys
 | Paused | "Paused". The values stay, samples are still collected, and "Resume" catches up |
 | No sample for 5 seconds | "No new data" |
 | Samples cannot be saved | "History is not being saved." with the file and the reason, below the header, until saving works again |
+| History is being read for more than 0.3 seconds | "Loading...", and no statistics, because the old ones are of another interval |
+| No samples in the interval | "No data in this interval" |
+| All metrics are hidden | "All metrics are hidden" |
+| History cannot be read | "The history could not be read." with the reason, and that choosing an interval tries again |
+| A custom interval is impossible | Any time can be entered. When a field is finished, the dialog explains what is wrong, and "Show interval" is disabled. The dialog first shows the same minutes as the page |
 | Programs cannot be read | "Not available" in both tables |
 
-Buttons change color under the mouse and when pressed, and show a frame when they are selected. They have room for their longest text, so the keys never move.
+A checked button, such as the open page, the chosen interval, or a visible metric, has bold text over a line. A disabled one has muted text. Buttons change color under the mouse and when pressed, and show a frame when they were selected with the Tab key. Clicking does not select a button, because the frame would stay there while the user continues with shortcut keys. Enter and Space click the selected button. They have room for their longest text, so the keys never move.
 
 ## Do not
 

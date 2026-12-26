@@ -16,7 +16,7 @@ from PySide6.QtCore import QLoggingCategory, QSettings, QStandardPaths
 from PySide6.QtWidgets import QApplication
 
 from resource_monitor.ui.main_window import TITLE, MainWindow
-from resource_monitor.workers import SamplingThread
+from resource_monitor.workers import HistoryThread, SamplingThread
 
 DATABASE_NAME = "history.db"
 LOG_NAME = "resource_monitor.log"
@@ -106,11 +106,17 @@ def main() -> int:
         thread.sampled.connect(window.add_sample)
         thread.programs_updated.connect(window.set_programs)
         thread.saving_changed.connect(window.show_saving_problem)
+        history_thread = HistoryThread(folder / DATABASE_NAME)
+        window.history_requested.connect(history_thread.request)
+        history_thread.loaded.connect(window.show_history)
+        history_thread.failed.connect(window.show_history_problem)
         window.show()
         thread.start()
+        history_thread.start()
         try:
             return app.exec()
         finally:
+            history_thread.stop()
             thread.stop()
 
 

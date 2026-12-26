@@ -9,7 +9,9 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from pytestqt.qtbot import QtBot
 
+from resource_monitor.storage import Interval
 from resource_monitor.ui.graph import DotGraph
+from resource_monitor.ui.history_graph import HistoryGraph
 from resource_monitor.ui.main_window import MainWindow
 from resource_monitor.ui.theme import DARK, LIGHT, theme_of
 from tests.samples import DETAILS, TOP, make_sample, texts
@@ -55,6 +57,12 @@ def button(window: MainWindow, text: str) -> QPushButton:
 def click(window: MainWindow, text: str) -> None:
     """Click the button with that text."""
     QTest.mouseClick(button(window, text), Qt.MouseButton.LeftButton)
+
+
+def selected(window: MainWindow) -> list[str]:
+    """Return the text of the button with the keyboard focus, if any."""
+    buttons = window.findChildren(QPushButton)
+    return [button.text() for button in buttons if button.hasFocus()]
 
 
 def saving_label(window: MainWindow) -> QLabel:
@@ -332,3 +340,110 @@ class TestMainWindow:
         )
 
         assert not window.isVisible()
+
+    def test_given_live_page_when_opening_history_then_asks_for_it(
+        self, window: MainWindow
+    ) -> None:
+        """The history is read only when somebody looks at it."""
+        requests: list[Interval] = []
+        window.history_requested.connect(requests.append)
+
+        click(window, "History")
+
+        assert [request.span for request in requests] == [3_600_000]
+        assert window.findChildren(HistoryGraph)[0].isVisible()
+        assert not window.findChildren(DotGraph)[0].isVisible()
+
+    def test_given_history_when_pressing_v_then_live_page_is_back(
+        self, window: MainWindow
+    ) -> None:
+        """Both pages can be opened with a key."""
+        QTest.keyClick(window, Qt.Key.Key_H)
+        in_history = button(window, "History").isChecked()
+
+        QTest.keyClick(window, Qt.Key.Key_V)
+
+        assert in_history
+        assert button(window, "Live").isChecked()
+        assert window.findChildren(DotGraph)[0].isVisible()
+
+    def test_given_history_when_pressing_p_then_does_not_pause(
+        self, window: MainWindow
+    ) -> None:
+        """Only the live page can be paused, and has the button."""
+        window.open_history()
+        QTest.keyClick(window, Qt.Key.Key_P)
+        in_history = button(window, "Pause").isVisible()
+
+        window.open_live()
+
+        assert not in_history
+        assert button(window, "Pause").isVisible()
+
+    def test_given_pause_when_visiting_history_then_is_still_paused(
+        self, window: MainWindow
+    ) -> None:
+        """The hidden button comes back as it was."""
+        click(window, "Pause")
+
+        window.open_history()
+        window.open_live()
+
+        assert button(window, "Resume").isVisible()
+        assert "Paused" in texts(window)
+
+    def test_given_live_page_when_pressing_history_key_then_nothing(
+        self, window: MainWindow
+    ) -> None:
+        """The keys of the history work only there."""
+        requests: list[Interval] = []
+        window.history_requested.connect(requests.append)
+
+        QTest.keyClick(window, Qt.Key.Key_F2)
+
+        assert requests == []
+
+    def test_given_history_when_pressing_left_then_moves_line_there(
+        self, window: MainWindow
+    ) -> None:
+        """The arrow keys belong to the page that is open."""
+        window.open_history()
+
+        QTest.keyClick(window, Qt.Key.Key_Left)
+
+        assert window.findChildren(HistoryGraph)[0].cursor_texts() != []
+        assert window.findChildren(DotGraph)[0].cursor_text() == ""
+
+    def test_given_history_when_hiding_line_then_is_hidden_there_too(
+        self, window: MainWindow
+    ) -> None:
+        """The line button works for both pages."""
+        window.open_history()
+        click(window, "Hide line")
+
+        QTest.keyClick(window, Qt.Key.Key_Left)
+
+        assert window.findChildren(HistoryGraph)[0].cursor_texts() == []
+
+    @pytest.mark.parametrize("text", ["Pause", "Hide line", "Live"])
+    def test_given_click_when_continuing_with_keys_then_selects_nothing(
+        self, window: MainWindow, text: str
+    ) -> None:
+        """No frame stays on a button that was only clicked."""
+        click(window, text)
+
+        QTest.keyClick(window, Qt.Key.Key_H)
+
+        assert selected(window) == []
+
+    def test_given_keyboard_when_pressing_tab_then_selects_until_click(
+        self, window: MainWindow
+    ) -> None:
+        """All buttons can be reached without a mouse."""
+        QTest.keyClick(window, Qt.Key.Key_Tab)
+        before = selected(window)
+
+        click(window, "Hide line")
+
+        assert len(before) == 1
+        assert selected(window) == []

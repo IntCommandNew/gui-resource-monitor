@@ -2,17 +2,23 @@
 
 import logging
 import sqlite3
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from contextlib import closing
 from pathlib import Path
+from threading import Event
 
 import pytest
 from pytestqt.qtbot import QtBot
 
 from resource_monitor import workers
 from resource_monitor.sample import Details, Sample, TopPrograms
-from resource_monitor.storage import HistoryReader
-from resource_monitor.workers import SamplingThread
+from resource_monitor.storage import (
+    HistoryReader,
+    HistoryWriter,
+    Interval,
+    Series,
+)
+from resource_monitor.workers import HistoryThread, SamplingThread
 from tests.samples import DETAILS, START, TOP, make_sample
 
 
@@ -222,3 +228,164 @@ class TestSamplingThread:
         thread.run()
 
         assert problems == []
+
+
+class SlowReader:
+    """A reader whose first query lasts until it is interrupted."""
+
+    def __init__(self) -> None:
+        """Create a reader that has not been used."""
+        self.started = Event()
+        self.interrupted = Event()
+        self.starts: list[int] = []
+
+    def read(self, start: int, end: int) -> Series:
+        """Wait for the interruption, but answer all later queries."""
+        self.starts.append(start)
+        self.started.set()
+        if len(self.starts) == 1:
+            assert self.interrupted.wait(5)
+            raise sqlite3.OperationalError("interrupted")
+        return Series(1000, ())
+
+    def interrupt(self) -> None:
+        """End the query."""
+        self.interrupted.set()
+
+    def close(self) -> None:
+        """Do nothing."""
+
+
+class Answers:
+    """Remembers the answers of a history thread."""
+
+    def __init__(self, thread: HistoryThread) -> None:
+        """Listen to both signals of the thread."""
+        self.loaded: list[tuple[Interval, Series]] = []
+        self.failed: list[tuple[Interval, str]] = []
+        thread.loaded.connect(self._add_series)
+        thread.failed.connect(self._add_problem)
+
+    def _add_series(self, interval: Interval, series: Series) -> None:
+        """Remember a series."""
+        self.loaded.append((interval, series))
+
+    def _add_problem(self, interval: Interval, problem: str) -> None:
+        """Remember a problem."""
+        self.failed.append((interval, problem))
+
+
+HOUR = Interval(START, START + 3_600_000)
+LATER_HOUR = Interval(HOUR.end, HOUR.end + 3_600_000)
+
+
+@pytest.fixture
+def reading(database: Path) -> Iterator[HistoryThread]:
+    """Return a running thread, and stop it after the test."""
+    thread = HistoryThread(database)
+    thread.start()
+    yield thread
+    thread.stop()
+
+
+class TestHistoryThread:
+    """Tests for `HistoryThread`."""
+
+    def test_given_samples_when_requesting_then_sends_them(
+        self, qtbot: QtBot, database: Path, reading: HistoryThread
+    ) -> None:
+        """The answer names the interval that it belongs to."""
+        with closing(HistoryWriter(database)) as writer:
+            writer.add(make_sample(3))
+        answers = Answers(reading)
+
+        with qtbot.waitSignal(reading.loaded):
+            reading.request(HOUR)
+
+        interval, series = answers.loaded[0]
+        assert interval == HOUR
+        assert [point.timestamp for point in series.points] == [START + 3000]
+
+    def test_given_no_database_when_requesting_then_is_empty(
+        self, qtbot: QtBot, database: Path, reading: HistoryThread
+    ) -> None:
+        """A new user has no history, which is not an error."""
+        answers = Answers(reading)
+
+        with qtbot.waitSignal(reading.loaded):
+            reading.request(HOUR)
+
+        assert answers.loaded == [(HOUR, Series(1000, ()))]
+        assert not database.exists()
+
+    def test_given_damaged_database_when_requesting_then_says_why(
+        self,
+        qtbot: QtBot,
+        database: Path,
+        reading: HistoryThread,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """The thread survives, and answers again after a repair."""
+        database.parent.mkdir()
+        database.write_bytes(b"damaged" * 1000)
+        answers = Answers(reading)
+
+        with qtbot.waitSignal(reading.failed):
+            reading.request(HOUR)
+        database.unlink()
+        with qtbot.waitSignal(reading.loaded):
+            reading.request(HOUR)
+
+        problem = f"{database}: file is not a database"
+        assert answers.failed == [(HOUR, problem)]
+        assert caplog.messages == [f"Cannot read history from {problem}"]
+
+    def test_given_slow_reading_when_requesting_then_only_new_one_counts(
+        self,
+        qtbot: QtBot,
+        database: Path,
+        reading: HistoryThread,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A new request ends the old one, which gets no answer."""
+        reader = use_slow_reader(monkeypatch, database)
+        answers = Answers(reading)
+        reading.request(HOUR)
+        assert reader.started.wait(5)
+
+        with qtbot.waitSignal(reading.loaded):
+            reading.request(LATER_HOUR)
+
+        assert reader.starts == [HOUR.start, LATER_HOUR.start]
+        assert answers.loaded == [(LATER_HOUR, Series(1000, ()))]
+        assert answers.failed == []
+
+    def test_given_slow_reading_when_stopping_then_ends_at_once(
+        self, database: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Closing the window does not wait for a long query."""
+        reader = use_slow_reader(monkeypatch, database)
+        thread = HistoryThread(database)
+        thread.start()
+        thread.request(HOUR)
+        assert reader.started.wait(5)
+
+        thread.stop()
+
+        assert thread.isFinished()
+        assert reader.interrupted.is_set()
+
+
+def use_slow_reader(
+    monkeypatch: pytest.MonkeyPatch, database: Path
+) -> SlowReader:
+    """Let the thread find a database that is slow to read."""
+    database.parent.mkdir()
+    database.touch()
+    reader = SlowReader()
+
+    def open_reader(path: Path) -> SlowReader:
+        return reader
+
+    monkeypatch.setattr(workers, "HistoryReader", open_reader)
+    return reader

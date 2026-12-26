@@ -1,6 +1,6 @@
 """The main window, which holds the views and the controls."""
 
-from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
+from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
@@ -8,13 +8,17 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QMainWindow,
     QScrollArea,
+    QSizePolicy,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from resource_monitor.history import History
 from resource_monitor.sample import Details, Sample, TopPrograms
+from resource_monitor.storage import Interval, Series
 from resource_monitor.ui.formatting import format_time
+from resource_monitor.ui.history_view import HistoryView
 from resource_monitor.ui.live_view import LiveView
 from resource_monitor.ui.theme import DARK, LIGHT, make_font, make_palette
 from resource_monitor.ui.widgets import KeyButton, make_label
@@ -28,14 +32,26 @@ _THEME_KEY = "theme"
 _GEOMETRY_KEY = "geometry"
 _LINE_KEY = "line"
 
+_LIVE_KEYS = "Left/Right  Move the line in the graphs     Ctrl+Q  Quit"
+_HISTORY_KEYS = (
+    "Left/Right  Move the line   +/-, wheel  Zoom   Drag  Scroll"
+    "   Ctrl+Q  Quit"
+)
+
 
 class MainWindow(QMainWindow):
-    """Shows live metrics, which other objects send to its slots.
+    """Shows live and past metrics, which others send to its slots.
 
     The window follows the system's light or dark theme until the user
     chooses one. The theme, the window's size, and whether the graphs
     show a line at the mouse are remembered.
+
+    Signals:
+        history_requested: The `Interval` that the history needs. The
+            answer goes to `show_history` or `show_history_problem`.
     """
+
+    history_requested = Signal(object)
 
     def __init__(
         self, settings: QSettings, stale_after: int = STALE_AFTER
@@ -63,6 +79,7 @@ class MainWindow(QMainWindow):
         self.setFont(make_font())
         self._build()
         self._add_shortcuts()
+        self.open_live()
 
         chosen = settings.value(_THEME_KEY)
         self._chosen = chosen in ("dark", "light")
@@ -112,6 +129,23 @@ class MainWindow(QMainWindow):
         )
         self._saving_problem.setVisible(bool(problem))
 
+    def show_history(self, interval: Interval, series: Series) -> None:
+        """Show the answer to a request of the history."""
+        self._past.show_series(interval, series)
+
+    def show_history_problem(self, interval: Interval, problem: str) -> None:
+        """Say why the history could not be read."""
+        self._past.show_problem(interval, problem)
+
+    def open_live(self) -> None:
+        """Show the current values."""
+        self._open_page(self._live_page)
+
+    def open_history(self) -> None:
+        """Show the past values, up to now."""
+        self._open_page(self._past)
+        self._past.refresh()
+
     def toggle_pause(self) -> None:
         """Freeze the values, or catch up with the newest ones.
 
@@ -136,6 +170,7 @@ class MainWindow(QMainWindow):
         """Turn the line in the graphs on or off, and remember it."""
         self._line_enabled = not self._line_enabled
         self._view.set_line_enabled(self._line_enabled)
+        self._past.set_line_enabled(self._line_enabled)
         self._line_button.setText(
             "Hide line" if self._line_enabled else "Show line"
         )
@@ -149,28 +184,27 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def _build(self) -> None:
-        """Create the header, the live view, and the key bar."""
-        self._status = make_label("Starting...", bold=True)
-        self._time = make_label(bold=True)
+        """Create the header, the two pages, and the key bar."""
+        self._live_tab = KeyButton("V", "Live")
+        self._live_tab.clicked.connect(self.open_live)
+        self._history_tab = KeyButton("H", "History")
+        self._history_tab.clicked.connect(self.open_history)
         self._line_button = KeyButton("L", "Hide line", "Show line")
         self._line_button.clicked.connect(self.toggle_line)
         self._theme_button = KeyButton("T", "Light theme", "Dark theme")
         self._theme_button.clicked.connect(self.toggle_theme)
         self._pause_button = KeyButton("P", "Pause", "Resume")
         self._pause_button.clicked.connect(self.toggle_pause)
-        buttons = QHBoxLayout()
-        buttons.setSpacing(8)
-        buttons.addStretch()
-        buttons.addWidget(self._line_button)
-        buttons.addWidget(self._theme_button)
-        buttons.addWidget(self._pause_button)
-        header = QGridLayout()
-        header.addWidget(self._status, 0, 0)
-        header.addWidget(self._time, 0, 1, Qt.AlignmentFlag.AlignCenter)
-        header.addLayout(buttons, 0, 2)
-        # Equal sides keep the time in the middle.
-        header.setColumnStretch(0, 1)
-        header.setColumnStretch(2, 1)
+        header = QHBoxLayout()
+        header.setSpacing(8)
+        for tab in (self._live_tab, self._history_tab):
+            tab.setCheckable(True)
+            header.addWidget(tab)
+        header.addStretch()
+        # First, so that the others stay in place when it is hidden.
+        header.addWidget(self._pause_button)
+        header.addWidget(self._line_button)
+        header.addWidget(self._theme_button)
 
         self._saving_problem = make_label(bold=True)
         self._saving_problem.setWordWrap(True)
@@ -181,33 +215,81 @@ class MainWindow(QMainWindow):
         self._saving_problem.hide()
 
         self._view = LiveView()
-        keys = make_label(
-            "Left/Right  Move the line in the graphs     Ctrl+Q  Quit",
-            muted=True,
-        )
+        self._past = HistoryView()
+        self._past.requested.connect(self.history_requested)
+        self._live_page = self._make_live_page()
+        self._pages = QStackedWidget()
+        self._pages.addWidget(self._live_page)
+        self._pages.addWidget(self._past)
+        self._keys = make_label(muted=True)
         content = QWidget()
         layout = QVBoxLayout(content)
         layout.setContentsMargins(12, 8, 12, 8)
         layout.setSpacing(8)
         layout.addLayout(header)
         layout.addWidget(self._saving_problem)
-        layout.addWidget(self._view, 1)
-        layout.addWidget(keys)
+        layout.addWidget(self._pages, 1)
+        layout.addWidget(self._keys)
         # Keeps everything in reach on small screens or with large text.
         area = QScrollArea()
         area.setFrameShape(QScrollArea.Shape.NoFrame)
         area.setWidgetResizable(True)
         area.setWidget(content)
         self.setCentralWidget(area)
+        self._pause_key = QShortcut(QKeySequence("P"), self)
+        self._pause_key.activated.connect(self.toggle_pause)
+
+    def _make_live_page(self) -> QWidget:
+        """Return the live view below its state and the time."""
+        self._status = make_label("Starting...", bold=True)
+        self._time = make_label(bold=True)
+        page = QWidget()
+        grid = QGridLayout(page)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setSpacing(8)
+        grid.addWidget(self._status, 0, 0)
+        grid.addWidget(self._time, 0, 1, Qt.AlignmentFlag.AlignCenter)
+        grid.addWidget(self._view, 1, 0, 1, 3)
+        # Equal sides keep the time in the middle.
+        grid.setColumnStretch(0, 1)
+        grid.setColumnStretch(2, 1)
+        grid.setRowStretch(1, 1)
+        return page
+
+    def _open_page(self, page: QWidget) -> None:
+        """Show a page, and what can be done there."""
+        is_live = page is self._live_page
+        # Only the open page decides when the window has to scroll.
+        for other in (self._live_page, self._past):
+            policy = (
+                QSizePolicy.Policy.Preferred
+                if other is page
+                else QSizePolicy.Policy.Ignored
+            )
+            other.setSizePolicy(policy, policy)
+        self._pages.setCurrentWidget(page)
+        self._live_tab.setChecked(is_live)
+        self._history_tab.setChecked(not is_live)
+        self._pause_button.setVisible(is_live)
+        self._pause_key.setEnabled(is_live)
+        self._keys.setText(_LIVE_KEYS if is_live else _HISTORY_KEYS)
+
+    def _move_line(self, steps: int) -> None:
+        """Move the line of the page, to the past if positive."""
+        if self._live_tab.isChecked():
+            self._view.move_cursor(steps)
+        else:
+            self._past.move_cursor(steps)
 
     def _add_shortcuts(self) -> None:
-        """Connect the keys that work everywhere in the window."""
+        """Connect the keys that work on both pages."""
         for key, action in (
-            ("P", self.toggle_pause),
+            ("V", self.open_live),
+            ("H", self.open_history),
             ("T", self.toggle_theme),
             ("L", self.toggle_line),
-            ("Left", lambda: self._view.move_cursor(1)),
-            ("Right", lambda: self._view.move_cursor(-1)),
+            ("Left", lambda: self._move_line(1)),
+            ("Right", lambda: self._move_line(-1)),
             ("Ctrl+Q", self.close),
         ):
             QShortcut(QKeySequence(key), self).activated.connect(action)
