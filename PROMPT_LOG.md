@@ -304,3 +304,104 @@ None.
 ### Summary
 
 - Ran all checks on the documents and scripts, then committed the skills, logs, and tool settings to `main` and pushed them to GitHub.
+
+## Prompt 16
+
+- **Sent:** 2026-12-26 16:44
+- **Execution time:** 1 min 32 s
+
+### Prompt
+
+> yes, draft the architecture plan. write the @README.md and @.gitignore files as well.
+
+### Attachments
+
+- References to `README.md` and `.gitignore`.
+
+### Summary
+
+- Measured SQLite with 30 days of one-second samples: writing is fast, but summarizing long intervals takes seconds, so the plan includes a table of minute summaries.
+- Wrote the draft plan in `ARCHITECTURE.md`: folder structure, data, threads, errors, what each phase adds, and three questions for the user.
+- Wrote `README.md` with the purpose, status, technologies, development setup, and a list of the documents.
+- Extended `.gitignore` with build results, databases, log files, secrets, and system files.
+- Updated the context of four skills. The plan's decisions will be added to `DECISION_LOG.md` once the user approves them.
+- Nothing was committed.
+
+## Prompt 17
+
+- **Sent:** 2026-12-26 17:08
+- **Execution time:** 43 s
+
+### Prompt
+
+> it sounds good. my only problem is the name of the minutes table since it's vague and can cause confusion regarding what is actually holds. now, regarding the metrics we are gone monitor, what else can we use regarding CPU, memory, disk, network usage, and what other things can we monitor?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Renamed the planned table `minutes` to `minute_summaries`.
+- Marked the plan as approved, except for the list of metrics, and added decisions 15 to 19 to `DECISION_LOG.md`.
+- Tested which other metrics this computer provides and how long they take to read, and recommended which to add, pending the user's decision.
+- Updated the context of four skills.
+- Nothing was committed.
+
+## Prompt 18
+
+- **Sent:** 2026-12-26 17:18
+- **Execution time:** 1 min 34 s
+
+### Prompt
+
+> I agree with the list, but take on the top processes from the start, not later, update the plan.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Added the agreed metrics to `ARCHITECTURE.md`, with the top programs collected from phase 1 and shown from phase 2.
+- Tested why reading processes is slow. psutil needed 1.8 s, and one direct Windows call returned the same values in 7 ms, so the plan uses that call.
+- Added decisions 20 to 22 to `DECISION_LOG.md` and updated the context of three skills.
+- Nothing was committed.
+
+## Prompt 19
+
+- **Sent:** 2026-12-26 17:25
+- **Execution time:** 50 s
+
+### Prompt
+
+> well, the fact that the read will only work fast on windows doesn't sound good. do we have an alternative so that we can keep track of the processes not only on windows and without having to sacrifice so much time reading?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Read the source code of psutil 7.2.2: the slow path exists only on Windows. Linux and macOS do not have it, although macOS limits which processes can be read.
+- Kept the design and explained in `ARCHITECTURE.md` how each system is read. Added the finding to decision 22.
+- The speed on Linux and macOS was not measured, because neither was available for a test.
+- Nothing was committed.
+
+## Prompt 20
+
+- **Sent:** 2026-12-26 17:35
+- **Execution time:** 19 s, up to the commit. The handoff file was written after it.
+
+### Prompt
+
+> sounds good. commit and push to GitHub, then write a handoff file so I can start to work on the first phase in a new session.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Committed the architecture plan, the README, `.gitignore`, and the updated skills and logs to `main`, and pushed them to GitHub.
+- After the commit, wrote `HANDOFF.md` for the session that builds phase 1.

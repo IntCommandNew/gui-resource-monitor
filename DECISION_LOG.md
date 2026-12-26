@@ -115,3 +115,67 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** Do not set up commit signing yet, so commits made on this computer are not marked as Verified on GitHub.
 - **Why:** The user has not set up signing on any other project yet, and the course does not require it. It does not affect how commits work.
 - **Alternatives:** Signing with an SSH key, which was recommended and can still be added later.
+
+## 15. Keep Qt out of collection and storage
+
+- **Date:** 2026-12-26 (prompts 16, 17)
+- **Status:** Accepted
+- **Decision:** Only the threads, the export, and the interface use Qt. The collector, the recent history, and the storage are plain Python.
+- **Why:** These parts can be tested without a window.
+- **Alternatives:** None were compared.
+
+## 16. Read history in a second background thread
+
+- **Date:** 2026-12-26 (prompts 16, 17)
+- **Status:** Accepted
+- **Decision:** One thread takes and saves samples, and another reads history. Each has its own database connection.
+- **Why:** Summarizing a long interval took up to 4.7 s in a test. In the main thread it would freeze the window, and in the sampling thread it would delay samples.
+- **Alternatives:** None were compared.
+
+## 17. Keep per-minute summaries next to the samples
+
+- **Date:** 2026-12-26 (prompts 16, 17)
+- **Status:** Accepted
+- **Decision:** Save every sample for 30 days, and one row per minute in `minute_summaries` for 1 year. Use the summaries for intervals longer than one day.
+- **Why:** Reading 30 days from the samples took 4.7 s, too slow for zooming, and the summaries have 60 times fewer rows. The minimum and maximum keep short peaks visible. The user found the first name, `minutes`, too vague.
+- **Alternatives:** Reading everything from the samples, which is simpler but slow.
+
+## 18. Record only while the window is open
+
+- **Date:** 2026-12-26 (prompts 16, 17)
+- **Status:** Accepted
+- **Decision:** Closing the window stops recording.
+- **Why:** The specifications do not ask for more, and recording in the background would be extra work.
+- **Alternatives:** Recording from the notification area.
+
+## 19. Filter history by metric and interval
+
+- **Date:** 2026-12-26 (prompts 16, 17)
+- **Status:** Accepted
+- **Decision:** The user chooses which metrics and which interval to show.
+- **Why:** The specifications ask for filtering but do not say what to filter.
+- **Alternatives:** None were compared.
+
+## 20. Monitor more than the required metrics
+
+- **Date:** 2026-12-26 (prompts 17, 18)
+- **Status:** Accepted
+- **Decision:** Add the load of each core, memory, page file, and disk sizes, network totals, battery, uptime, and the top programs. Save only the page file use and the battery level to the history.
+- **Why:** They are useful in everyday monitoring and almost free to read. Saving only two of them keeps the database small.
+- **Alternatives:** GPU load is left for after phase 6, because psutil cannot read it. CPU frequency never changed in a test, and psutil cannot read temperatures or fan speeds on Windows.
+
+## 21. Include the top programs from phase 1
+
+- **Date:** 2026-12-26 (prompt 18)
+- **Status:** Accepted
+- **Decision:** Collect the top programs in phase 1 and show them in phase 2, live only. Add up processes with the same name.
+- **Why:** The user wants them from the start and did not say why. They show what is slowing the computer down.
+- **Alternatives:** Adding them after the live window works, which was recommended first.
+
+## 22. Read processes with a direct Windows call
+
+- **Date:** 2026-12-26 (prompt 18)
+- **Status:** Accepted
+- **Decision:** On Windows, read all processes with `NtQuerySystemInformation` through `ctypes`. Use psutil on other systems.
+- **Why:** In a test, psutil needed 1.8 s and a full CPU core for 290 processes, and the direct call needed 7 ms for the same values. A monitor should not slow down the computer. It is also fast enough for the sampling thread, so no third thread is needed. The source code of psutil 7.2.2 shows that the slow path exists only on Windows, so other systems do not need a replacement (prompt 19).
+- **Alternatives:** psutil in a separate, slower thread, or leaving out protected system processes. The drawback of the direct call is that Microsoft may change it, so the app must continue without the list if it fails.

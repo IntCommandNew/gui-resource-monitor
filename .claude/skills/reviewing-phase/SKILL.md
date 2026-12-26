@@ -13,7 +13,7 @@ Last checked: 2026-12-26.
 - **Course rules:** each phase is a separate, clearly named commit that works. All requirements must be met and the code documented according to PEP specifications, or the project is not graded.
 - **Report:** `CODE_REVIEW_LOG.md` in the repository root. It is public on GitHub.
 - **Branch:** `main`, pushed to `origin` on GitHub when the user asks.
-- **Undecided:** folder structure and data flow.
+- **Architecture:** follow `ARCHITECTURE.md`, approved by the user: folder structure and data flow. Check the code against it.
 
 ## Steps
 

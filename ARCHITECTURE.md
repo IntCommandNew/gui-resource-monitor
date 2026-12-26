@@ -1,0 +1,181 @@
+# Architecture plan
+
+**Status:** approved on 2026-12-26. Nothing described here is built yet.
+
+This plan explains how the app will be built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
+
+## Overview
+
+The app reads the system's metrics once per second in a background thread. Each reading, called a sample, goes to the live graphs and to a database. Every two seconds, the same thread also finds the programs that use the most CPU and memory. The history screen reads the database in a second background thread, so the window never waits for either.
+
+```mermaid
+flowchart LR
+    psutil --> collector
+    windows[Windows process list] --> processes
+    subgraph sampling thread
+        collector --> storage_write[storage: write]
+        processes
+    end
+    subgraph main thread
+        live[live view]
+        past[history view]
+        export
+    end
+    subgraph history thread
+        storage_read[storage: read]
+    end
+    collector -- sample and details --> live
+    processes -- top programs --> live
+    storage_write --> db[(SQLite)]
+    db --> storage_read
+    past -- interval --> storage_read
+    storage_read -- series and statistics --> past
+    live --> export
+    past --> export
+```
+
+## Folder structure
+
+```text
+resource_monitor/
+    __init__.py
+    __main__.py         starts the app: python -m resource_monitor
+    sample.py           the data classes: Sample, Details, ProgramUsage
+    collector.py        reads psutil and returns samples and details
+    processes.py        finds the programs that use the most CPU and memory
+    history.py          recent samples in memory, with a size limit
+    workers.py          the two background threads
+    storage.py          SQLite: write, read, summarize, delete old data
+    export.py           JPEG and PDF files
+    ui/
+        __init__.py
+        theme.py        colors, sizes, and styles
+        graph.py        one time graph, used by both views
+        main_window.py
+        live_view.py
+        history_view.py
+tests/                  one test file per module
+requirements.txt        packages needed to run the app
+requirements-dev.txt    packages needed to test and check it
+```
+
+Only `workers.py`, `export.py`, and `ui/` use Qt. The other modules are plain Python, so they can be tested without a window.
+
+Files are added in the phase that needs them. Empty files are not created in advance.
+
+## Data
+
+### Sample (saved)
+
+| Field | Unit | Meaning |
+| --- | --- | --- |
+| `timestamp` | milliseconds since 1970, UTC | When the sample was taken |
+| `cpu_percent` | % | Total CPU load |
+| `memory_percent` | % | Memory in use |
+| `swap_percent` | % | Page file in use |
+| `disk_percent` | % | Space used on the system drive |
+| `disk_read_rate`, `disk_write_rate` | bytes per second | Activity of all disks |
+| `network_sent_rate`, `network_received_rate` | bytes per second | Traffic of all network adapters |
+| `battery_percent` | % | Battery level, missing on computers without a battery |
+
+"Disk usage" can mean space or activity, so the app records both.
+
+Rates are the change in a counter divided by the time that passed. A value is missing (`None`) when it cannot be read, or when a counter was reset. Missing values are shown as gaps, never as zero.
+
+### Details (live only)
+
+These are read with each sample and shown, but not saved, so that the database stays small:
+
+- load of each CPU core
+- used and total memory and page file, in bytes
+- free and total space on the system drive, in bytes
+- bytes sent and received since the app started
+- whether the battery is charging
+- time since the computer started
+
+### Top programs (live only)
+
+The five programs that use the most CPU and the five that use the most memory, updated every two seconds.
+
+- Processes with the same name are added together and shown with their number, because one browser can run dozens of them.
+- CPU use is a share of the whole processor, so all programs together reach at most 100%. The system's idle process is left out.
+- Program names are not saved or exported, because they show what the user was doing.
+
+The list works on every system, but it is read differently, because psutil is slow only on Windows:
+
+| System | Read with | Why |
+| --- | --- | --- |
+| Windows | One direct call to `NtQuerySystemInformation`, through `ctypes` | For each protected process, psutil requests the list of all processes again. With 290 processes, 170 of them protected, that took 1.8 s of full work on one core. One direct call returned the same values in 7 ms. |
+| Linux | psutil | It reads small system files for each process and has no such slow path. Not measured yet. |
+| macOS | psutil | It has no such slow path either, but without administrator rights it can read only the user's own processes. Not measured yet. |
+
+`processes.py` hides this difference: it has one function that reads all processes, and everything else, such as adding up and ranking programs, is shared.
+
+psutil uses the same Windows function internally. Microsoft says that the function may change, so if the call fails, the list is shown as unavailable and everything else continues.
+
+### Database
+
+The file is stored in the user's local application data folder, outside the repository.
+
+| Table | Content | Kept for |
+| --- | --- | --- |
+| `samples` | Every sample | 30 days |
+| `minute_summaries` | One row per minute: the average, minimum, maximum, and number of values of each metric | 1 year |
+
+The second table exists for speed. In a test with 30 days of samples (2.6 million rows with seven values each, 194 MB), summarizing all metrics into 1,000 points took:
+
+| Interval | Time from `samples` |
+| --- | --- |
+| 1 hour | 9 ms |
+| 1 day | 143 ms |
+| 1 week | 1.1 s |
+| 30 days | 4.7 s |
+
+Intervals of up to one day are therefore read from `samples`, and longer ones from `minute_summaries`, which has 60 times fewer rows. Keeping the minimum and maximum means that short peaks stay visible in long intervals.
+
+With all nine values, 30 days are expected to need about 240 MB.
+
+Writing one sample took less than 0.1 ms, so each sample is saved at once and a crash loses at most the last one.
+
+## Threads
+
+| Thread | Work | Rule |
+| --- | --- | --- |
+| Main | Window, graphs, export | Never reads metrics or the database |
+| Sampling | Reads metrics (about 15 ms) and saves them once per second, and reads the process list (about 7 ms) every two seconds | The only one that writes to the database |
+| History | Reads intervals and statistics | Opens the database as read-only |
+
+- Threads exchange data only through Qt signals.
+- Each thread opens its own database connection. SQLite's write-ahead log lets one thread read while the other writes.
+- Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests.
+- When the window closes, both threads finish their current step and stop.
+
+## Errors
+
+- **A metric cannot be read:** its value is missing in that sample, and the others continue.
+- **The database cannot be opened or written:** live monitoring continues, and the window says that history is not being saved.
+- **An export fails:** the window says why, and the user can choose another place.
+- Details of every error go to a log file next to the database.
+
+## Phases
+
+Each phase ends with passing tests, a code review with every finding fixed, updated documents and skills, and one commit.
+
+| Phase | Adds | Works at the end | Main tests |
+| --- | --- | --- | --- |
+| 1. Collection | `sample`, `collector`, `processes`, `history`, and a simple loop in `__main__` | `python -m resource_monitor` prints the metrics every second and the top programs every two seconds | Rates, counter resets, unreadable metrics, memory limit, program ranking, reused process numbers, failed process call |
+| 2. Live display | Sampling thread, `theme`, `graph`, `main_window`, `live_view`, and `DESIGN.md` | A window with live graphs and current, average, and highest values, the details, and the top programs; it can be paused | Updates reach the graphs, the window stays responsive, threads stop on closing |
+| 3. Storage | `storage`, and saving in the sampling thread | Samples are saved and can be read back after a restart | Saving and reading, minute summaries, deleting old data, locked or damaged file |
+| 4. History | History thread and `history_view` | Preset and custom intervals, zoom, scrolling, choice of metrics, statistics | Interval limits, gaps, time changes, old answers ignored |
+| 5. Export | `export`, and export buttons in both views | JPEG and PDF files with title, labels, units, legend, interval, and time | Files open, have the right content, and failures are reported |
+| 6. Refinement | Missing tests, speed and memory improvements, interface polish | The complete app | Full run of several hours, coverage, large database |
+
+The loop in `__main__` from phase 1 is replaced by the window in phase 2.
+
+## Scope
+
+- **Filtering:** the user can choose the metrics and the interval to show.
+- **Closing the window** stops recording. The app does not record in the background.
+- **Left for after phase 6:** GPU load and memory, which need separate code for Windows.
+- **Left out:** CPU frequency (it never changed in a test), temperatures and fan speeds (psutil cannot read them on Windows), and technical counters such as context switches.
+- **Appearance:** the theme, colors, and layout are decided at the start of phase 2.

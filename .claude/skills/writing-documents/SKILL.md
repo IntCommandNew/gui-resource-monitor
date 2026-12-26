@@ -11,7 +11,7 @@ Last checked: 2026-12-26.
 
 - **Readers:** the user, a computer science student, and the teaching assistant who grades the project on GitHub.
 - **Phase:** planning.
-- **Documents:** `README.md` (title and author only so far), `SPECIFICATIONS.md` (from the course pages), `PROMPT_LOG.md`, `SKILL_USAGE_LOG.md`, `SKILL_CHANGE_LOG.md`, `CODE_REVIEW_LOG.md`, `DECISION_LOG.md`.
+- **Documents:** `README.md` (purpose, status, and development setup), `SPECIFICATIONS.md` (from the course pages), `ARCHITECTURE.md` (approved plan), `PROMPT_LOG.md`, `SKILL_USAGE_LOG.md`, `SKILL_CHANGE_LOG.md`, `CODE_REVIEW_LOG.md`, `DECISION_LOG.md`, `HANDOFF.md` (starting point for the session that builds phase 1).
 - **Visibility:** everything in the repository is public on GitHub.
 - **Format:** Markdown, displayed by GitHub. Rules are under `[tool.pymarkdown]` in `pyproject.toml`. The markdownlint extension in VS Code reads the same rules from `.markdownlint.json`, so change both files together.
 

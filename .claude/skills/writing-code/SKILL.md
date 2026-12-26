@@ -15,7 +15,7 @@ Last checked: 2026-12-26.
 - **Stack:** psutil, PySide6 (`PySide6-Essentials`), PyQtGraph, sqlite3, QThread with signals.
 - **Export:** draw the graph to a high-resolution `QImage`, then save it as JPEG or place it in a PDF with `QPdfWriter`. Drawing a graph straight into a PDF misplaces the legend and axes. Enlarge the legend, because it comes out too small.
 - **Tool settings:** `pyproject.toml`.
-- **Undecided:** folder structure, module names, and data flow. `requirements.txt` does not exist yet.
+- **Architecture:** follow `ARCHITECTURE.md`, approved by the user: folder structure, module names, and data flow. Processes are read with `NtQuerySystemInformation` through `ctypes` on Windows, because psutil took 1.8 s for the same data. `requirements.txt` does not exist yet.
 
 ## Rules
 

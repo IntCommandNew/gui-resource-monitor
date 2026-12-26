@@ -16,3 +16,8 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-26 16:40 | 14 | `writing-code` | Adding `.markdownlint.json` | The linter reports no issues with it |
 | 2026-12-26 16:40 | 14 | `writing-documents` | Updating the decision log and the other logs | Format and sensitive data checks pass |
 | 2026-12-26 16:43 | 15 | `writing-documents` | Log entries and the checks before the commit | All checks pass |
+| 2026-12-26 16:46 | 16 | `writing-documents` | Writing `ARCHITECTURE.md`, `README.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-26 17:09 | 17 | `writing-documents` | Updating the plan, the decision log, and the other logs | Format and sensitive data checks pass |
+| 2026-12-26 17:19 | 18 | `writing-documents` | Updating the plan, the decision log, and the other logs | Format and sensitive data checks pass |
+| 2026-12-26 17:26 | 19 | `writing-documents` | Clarifying the plan and the decision log | Format and sensitive data checks pass |
+| 2026-12-26 17:35 | 20 | `writing-documents` | Checks before the commit, and writing `HANDOFF.md` | Checks pass before the commit |

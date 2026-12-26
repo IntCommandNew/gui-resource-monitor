@@ -13,7 +13,7 @@ Last checked: 2026-12-26.
 - **Required by phase 6:** unit and integration tests for collection, storage, and display, and complete coverage.
 - **Tools:** pytest, pytest-qt, and pytest-cov in `.venv` (Python 3.14).
 - **Speed measured in planning:** about 6 ms to draw 300 live points and 36 ms to draw a week of one-second samples.
-- **Undecided:** folder structure and the package name used for coverage.
+- **Structure:** follow `ARCHITECTURE.md`, approved by the user: tests in `tests/`, one file per module, and the package `resource_monitor`.
 
 ## Rules
 
@@ -26,7 +26,7 @@ Last checked: 2026-12-26.
 
 ### Techniques
 
-- **Metrics:** replace the psutil calls and the clock with fixed values. Keep one small test that uses the real psutil and checks only types and ranges.
+- **Metrics:** replace the psutil calls, the Windows process call, and the clock with fixed values. Keep one small test that uses the real psutil and checks only types and ranges.
 - **Database:** use a new SQLite file in `tmp_path`.
 - **Interface:** use `qtbot`. Register widgets with `qtbot.addWidget`, and wait with `qtbot.waitSignal` or `waitUntil`, never with `sleep`.
 - **Threads:** test the worker's logic directly, then add one test that starts and stops the real thread. Check that thread code appears in the coverage report.

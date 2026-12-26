@@ -18,3 +18,15 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-26 16:32 | 13 | `writing-documents` | Added `DECISION_LOG.md` to the context, with rules for its entries | Requested by the user |
 | 2026-12-26 16:32 | 13 | All | Added a reminder in `MAINTENANCE.md` to record major decisions | Requested by the user |
 | 2026-12-26 16:40 | 14 | `writing-documents` | Added `.markdownlint.json` to the context | The VS Code extension does not read `pyproject.toml` |
+| 2026-12-26 16:46 | 16 | `writing-code` | Pointed the context to the draft architecture | Keep the context current |
+| 2026-12-26 16:46 | 16 | `testing` | Added the proposed test folder and package name | Keep the context current |
+| 2026-12-26 16:46 | 16 | `reviewing-phase` | Pointed the context to the draft architecture | Keep the context current |
+| 2026-12-26 16:46 | 16 | `writing-documents` | Added `ARCHITECTURE.md` and the new README content to the context | Keep the context current |
+| 2026-12-26 17:09 | 17 | `writing-code` | Marked the architecture as approved in the context | The user approved the plan |
+| 2026-12-26 17:09 | 17 | `testing` | Marked the architecture as approved in the context | The user approved the plan |
+| 2026-12-26 17:09 | 17 | `reviewing-phase` | Marked the architecture as approved in the context | The user approved the plan |
+| 2026-12-26 17:09 | 17 | `writing-documents` | Marked the architecture as approved in the context | The user approved the plan |
+| 2026-12-26 17:19 | 18 | `writing-code` | Added how processes are read, and removed the open question about metrics | The plan changed |
+| 2026-12-26 17:19 | 18 | `testing` | Added the Windows process call to the values that tests replace | The plan changed |
+| 2026-12-26 17:19 | 18 | `designing-ui` | Added the details and the top programs to the live screen | The plan changed |
+| 2026-12-26 17:35 | 20 | `writing-documents` | Added `HANDOFF.md` to the context | New document |

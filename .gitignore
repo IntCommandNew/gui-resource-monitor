@@ -1,5 +1,29 @@
+# Python
 __pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Test and check results
 .pytest_cache/
 .ruff_cache/
 .coverage
-.venv/
+.coverage.*
+htmlcov/
+
+# Data and log files written by the app
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Secrets and personal settings
+.env
+.claude/settings.local.json
+
+# Operating system
+Thumbs.db
+desktop.ini
+.DS_Store
