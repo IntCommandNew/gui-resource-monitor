@@ -9,11 +9,11 @@ description: Rules for writing and running tests in the gui-resource-monitor pro
 
 Last checked: 2026-12-26.
 
-- **Phase:** phase 1 (collection) is built, with tests in `tests/`. The tests for `check_sensitive.py` are next to that script in `.claude/skills/writing-documents/scripts`, and run only when that folder is named. Tests grow with every phase, although the course lists testing under phase 6.
+- **Phase:** phases 1 (collection) and 2 (live window) are built, with tests in `tests/`. Shared values are in `tests/samples.py`. The tests for `check_sensitive.py` are next to that script in `.claude/skills/writing-documents/scripts`, and run only when that folder is named. Tests grow with every phase, although the course lists testing under phase 6.
 - **Required by phase 6:** unit and integration tests for collection, storage, and display, and complete coverage.
-- **Tools:** pytest, pytest-qt, and pytest-cov in `.venv` (Python 3.14). Settings are in `pyproject.toml`. Add pytest-qt to `requirements-dev.txt` in phase 2.
+- **Tools:** pytest, pytest-qt, and pytest-cov in `.venv` (Python 3.14). Settings are in `pyproject.toml`. `tests/conftest.py` makes Qt draw into memory (`offscreen`), so no windows appear.
 - **Speed measured in planning:** about 6 ms to draw 300 live points and 36 ms to draw a week of one-second samples.
-- **On GitHub:** `.github/workflows/tests.yml` runs the tests on Linux at every push, with Python 3.13 and 3.14. Tests must pass there too, so skip the ones that need Windows with `skipif`. It has not run yet. In phase 2, pytest-qt will need Qt's system libraries and `offscreen` mode there.
+- **On GitHub:** `.github/workflows/tests.yml` runs the tests on Linux at every push, with Python 3.13 and 3.14. Tests must pass there too, so skip the ones that need Windows with `skipif`. The workflow installs Qt's system libraries. The tests passed there after phase 1, and phase 2 has not run there yet.
 - **Not covered on purpose:** the `if __name__ == "__main__"` line. Run the real app to check it.
 - **Structure:** follow `ARCHITECTURE.md`, approved by the user: tests in `tests/`, one file per module, and the package `resource_monitor`.
 
@@ -49,7 +49,7 @@ class TestHistory:
 
 - **Metrics:** replace the psutil calls, the Windows process call, and the clock with fixed values. Keep one small test that uses the real psutil and checks only types and ranges.
 - **Database:** use a new SQLite file in `tmp_path`.
-- **Interface:** use `qtbot`. Register widgets with `qtbot.addWidget`, and wait with `qtbot.waitSignal` or `waitUntil`, never with `sleep`.
+- **Interface:** use `qtbot`. Press keys and buttons with `QTest`, because the same functions of `qtbot` have no types. Register widgets with `qtbot.addWidget`, and wait with `qtbot.waitSignal` or `waitUntil`, never with `sleep`.
 - **Threads:** test the worker's logic directly, then add one test that starts and stops the real thread. Check that thread code appears in the coverage report.
 - **Exports:** check that the file opens and has the expected type and size, then look at one real export yourself.
 - **Screenshots:** Qt's `offscreen` mode has no fonts on this machine and shows text as boxes. To check appearance, use the normal Windows mode with `Qt.WA_DontShowOnScreen`.

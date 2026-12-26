@@ -6,10 +6,10 @@ Python Project: Iacob David-Gabriel (3B4)
 
 ## Status
 
-The app collects the metrics and prints them in the terminal. The window with graphs follows in phase 2.
+The app shows the metrics live in a window. Saving them, the history, and the export follow in the next phases.
 
 - [x] Phase 1: resource data collection
-- [ ] Phase 2: GUI design and real-time display
+- [x] Phase 2: GUI design and real-time display
 - [ ] Phase 3: data storage and historical logging
 - [ ] Phase 4: historical data visualization
 - [ ] Phase 5: exporting graphs and reports
@@ -22,8 +22,8 @@ The app collects the metrics and prints them in the terminal. The window with gr
 | Language | Python 3.14 (3.13 also supported) |
 | System metrics | psutil |
 | Interface | PySide6 |
-| Graphs | PyQtGraph |
-| Storage | SQLite |
+| Graphs | Drawn with Qt; PyQtGraph for the history (from phase 4) |
+| Storage | SQLite (from phase 3) |
 | Tests | pytest, pytest-qt, pytest-cov |
 | Code and document checks | Ruff, Pyright, PyMarkdown |
 
@@ -38,7 +38,17 @@ python -m pip install -r requirements.txt
 python -m resource_monitor
 ```
 
-The app prints the metrics every second and the top programs every two seconds. Press Ctrl+C to stop it. The most recent five minutes of samples are kept in memory, and nothing is saved to disk yet.
+The window shows the last five minutes of CPU, memory, disk, and network use, and the programs that use the most. The metrics are updated every second, and the programs every two seconds. Close the window to stop.
+
+| Key | Action |
+| --- | --- |
+| P | Pause or resume |
+| T | Switch between the dark and light theme |
+| L | Turn the line that shows the values of one moment on or off |
+| Left, Right | Move that line, as pointing at a graph does |
+| Ctrl+Q | Quit |
+
+The samples are only kept in memory for now. The theme, the line setting, and the window's size are saved in a settings file of the user.
 
 ## Test and check
 
@@ -60,6 +70,7 @@ GitHub also runs the tests on Linux at every push, with Python 3.13 and 3.14, as
 | --- | --- |
 | [SPECIFICATIONS.md](SPECIFICATIONS.md) | Course requirements and rules |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | How the app will be built, phase by phase |
+| [DESIGN.md](DESIGN.md) | How the interface looks and behaves |
 | [DECISION_LOG.md](DECISION_LOG.md) | Major decisions and the reasons for them |
 | [CODE_REVIEW_LOG.md](CODE_REVIEW_LOG.md) | Report of each code review |
 | [PROMPT_LOG.md](PROMPT_LOG.md) | Prompts given to the AI assistant, and what was done |

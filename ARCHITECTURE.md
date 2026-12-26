@@ -1,6 +1,6 @@
 # Architecture plan
 
-**Status:** approved on 2026-12-26. Phase 1 is built.
+**Status:** approved on 2026-12-26. Phases 1 and 2 are built.
 
 This plan explains how the app will be built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
 
@@ -43,15 +43,17 @@ resource_monitor/
     sample.py           the data classes: Sample, Details, ProgramUsage, TopPrograms
     collector.py        reads psutil and returns samples and details
     processes.py        finds the programs that use the most CPU and memory
-    history.py          recent samples in memory, with a size limit
+    history.py          recent samples in memory, with a size limit, and statistics
     workers.py          the two background threads
     storage.py          SQLite: write, read, summarize, delete old data
     export.py           JPEG and PDF files
     ui/
         __init__.py
-        theme.py        colors, sizes, and styles
-        graph.py        one time graph, used by both views
-        main_window.py
+        theme.py        colors and font
+        formatting.py   values as text with units
+        widgets.py      panels, meters, buttons, and labels
+        graph.py        the live graph, made of dots
+        main_window.py  header, theme, pause, and shortcuts
         live_view.py
         history_view.py
 tests/                  one test file per module
@@ -107,7 +109,7 @@ The list works on every system, but it is read differently, because psutil is sl
 | System | Read with | Why |
 | --- | --- | --- |
 | Windows | One direct call to `NtQuerySystemInformation`, through `ctypes` | For each protected process, psutil requests the list of all processes again. With 290 processes, 170 of them protected, that took 1.8 s of full work on one core. One direct call returned the same values in 7 ms. |
-| Linux | psutil | It reads small system files for each process and has no such slow path. Not measured yet. |
+| Linux | psutil | It reads small system files for each process and has no such slow path. Reading all processes took at most 20 ms on GitHub's Linux computers, which run fewer processes than a desktop. |
 | macOS | psutil | It has no such slow path either, but without administrator rights it can read only the user's own processes. Not measured yet. |
 
 `processes.py` hides this difference: it has one function that reads all processes, and everything else, such as adding up and ranking programs, is shared.
@@ -150,6 +152,7 @@ Writing one sample took less than 0.1 ms, so each sample is saved at once and a 
 - The sampling thread creates the collector itself, because psutil remembers earlier CPU times separately for each thread.
 - Each thread opens its own database connection. SQLite's write-ahead log lets one thread read while the other writes.
 - Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests.
+- Pausing the window only freezes what it shows. Sampling continues.
 - When the window closes, both threads finish their current step and stop.
 
 ## Errors
@@ -166,13 +169,13 @@ Each phase ends with passing tests, a code review with every finding fixed, upda
 | Phase | Adds | Works at the end | Main tests |
 | --- | --- | --- | --- |
 | 1. Collection | `sample`, `collector`, `processes`, `history`, and a simple loop in `__main__` | `python -m resource_monitor` prints the metrics every second and the top programs every two seconds | Rates, counter resets, unreadable metrics, memory limit, program ranking, reused process numbers, failed process call |
-| 2. Live display | Sampling thread, `theme`, `graph`, `main_window`, `live_view`, and `DESIGN.md` | A window with live graphs and current, average, and highest values, the details, and the top programs; it can be paused | Updates reach the graphs, the window stays responsive, threads stop on closing |
+| 2. Live display | Sampling thread, `theme`, `formatting`, `widgets`, `graph`, `main_window`, `live_view`, and `DESIGN.md` | A window with live graphs and current, average, and highest values, the details, and the top programs; it can be paused, and switched between dark and light | Updates reach the graphs, the window stays responsive, threads stop on closing |
 | 3. Storage | `storage`, and saving in the sampling thread | Samples are saved and can be read back after a restart | Saving and reading, minute summaries, deleting old data, locked or damaged file |
 | 4. History | History thread and `history_view` | Preset and custom intervals, zoom, scrolling, choice of metrics, statistics | Interval limits, gaps, time changes, old answers ignored |
 | 5. Export | `export`, and export buttons in both views | JPEG and PDF files with title, labels, units, legend, interval, and time | Files open, have the right content, and failures are reported |
 | 6. Refinement | Missing tests, speed and memory improvements, interface polish | The complete app | Full run of several hours, coverage, large database |
 
-The loop in `__main__` from phase 1 is replaced by the window in phase 2.
+The window replaced the loop in `__main__` from phase 1. The history and export graphs will be drawn with PyQtGraph lines, because the dots of the live graph are too coarse for zooming and printing.
 
 ## Scope
 
@@ -180,4 +183,4 @@ The loop in `__main__` from phase 1 is replaced by the window in phase 2.
 - **Closing the window** stops recording. The app does not record in the background.
 - **Left for after phase 6:** GPU load and memory, which need separate code for Windows.
 - **Left out:** CPU frequency (it never changed in a test), temperatures and fan speeds (psutil cannot read them on Windows), and technical counters such as context switches.
-- **Appearance:** the theme, colors, and layout are decided at the start of phase 2.
+- **Appearance:** described in [DESIGN.md](DESIGN.md).

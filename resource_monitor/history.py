@@ -1,6 +1,8 @@
-"""Recent samples, kept in memory."""
+"""Recent samples, kept in memory, and statistics about them."""
 
 from collections import deque
+from collections.abc import Iterable
+from typing import NamedTuple
 
 from resource_monitor.sample import Sample
 
@@ -32,3 +34,18 @@ class History:
     def samples(self) -> tuple[Sample, ...]:
         """Return a copy of the samples, from oldest to newest."""
         return tuple(self._samples)
+
+
+class Statistics(NamedTuple):
+    """The average and highest of some values, or None without any."""
+
+    average: float | None
+    highest: float | None
+
+
+def summarize(values: Iterable[float | None]) -> Statistics:
+    """Return statistics about the values, leaving out missing ones."""
+    known = [value for value in values if value is not None]
+    if not known:
+        return Statistics(None, None)
+    return Statistics(sum(known) / len(known), max(known))

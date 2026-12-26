@@ -1,2 +1,3 @@
 # Packages needed to run the app.
 psutil==7.2.2
+PySide6-Essentials==6.12.1

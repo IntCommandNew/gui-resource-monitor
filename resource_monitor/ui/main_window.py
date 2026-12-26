@@ -1,0 +1,234 @@
+"""The main window, which holds the views and the controls."""
+
+from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer
+from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QApplication,
+    QGridLayout,
+    QHBoxLayout,
+    QMainWindow,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+from resource_monitor.history import History
+from resource_monitor.sample import Details, Sample, TopPrograms
+from resource_monitor.ui.formatting import format_time
+from resource_monitor.ui.live_view import LiveView
+from resource_monitor.ui.theme import DARK, LIGHT, make_font, make_palette
+from resource_monitor.ui.widgets import KeyButton, make_label
+
+TITLE = "Resource Monitor"
+
+# Without a new sample for this long, the window says so.
+STALE_AFTER = 5000
+
+_THEME_KEY = "theme"
+_GEOMETRY_KEY = "geometry"
+_LINE_KEY = "line"
+
+
+class MainWindow(QMainWindow):
+    """Shows live metrics, which other objects send to its slots.
+
+    The window follows the system's light or dark theme until the user
+    chooses one. The theme, the window's size, and whether the graphs
+    show a line at the mouse are remembered.
+    """
+
+    def __init__(
+        self, settings: QSettings, stale_after: int = STALE_AFTER
+    ) -> None:
+        """Create the window.
+
+        Args:
+            settings: Where the user's choices are remembered.
+            stale_after: Milliseconds without a sample until the window
+                says that the values are old.
+        """
+        super().__init__()
+        self._settings = settings
+        self._history = History()
+        self._details: Details | None = None
+        self._programs: TopPrograms | None = None
+        self._has_programs = False
+        self._paused = False
+        self._stale = False
+        self._stale_timer = QTimer(self, singleShot=True, interval=stale_after)
+        self._stale_timer.timeout.connect(self._mark_stale)
+        self._stale_timer.start()
+
+        self.setWindowTitle(TITLE)
+        self.setFont(make_font())
+        self._build()
+        self._add_shortcuts()
+
+        chosen = settings.value(_THEME_KEY)
+        self._chosen = chosen in ("dark", "light")
+        hints = QApplication.styleHints()
+        if self._chosen:
+            self._apply_theme(dark=chosen == "dark")
+            self._tell_system()
+        else:
+            self._follow_system(hints.colorScheme())
+        hints.colorSchemeChanged.connect(self._follow_system)
+
+        self._line_enabled = True
+        if settings.value(_LINE_KEY) == "off":
+            self.toggle_line()
+
+        self.setMinimumSize(640, 480)
+        self.resize(1120, 700)
+        geometry = settings.value(_GEOMETRY_KEY)
+        if isinstance(geometry, QByteArray):
+            self.restoreGeometry(geometry)
+
+    def add_sample(self, sample: Sample, details: Details) -> None:
+        """Remember a new sample, and show it unless paused."""
+        self._history.add(sample)
+        self._details = details
+        self._stale = False
+        self._stale_timer.start()
+        if not self._paused:
+            self._show_samples()
+        self._show_status()
+
+    def set_programs(self, top: TopPrograms | None) -> None:
+        """Remember the top programs, and show them unless paused."""
+        self._programs = top
+        self._has_programs = True
+        if not self._paused:
+            self._view.show_programs(top)
+
+    def toggle_pause(self) -> None:
+        """Freeze the values, or catch up with the newest ones.
+
+        Samples are still collected while the window is paused.
+        """
+        self._paused = not self._paused
+        self._pause_button.setText("Resume" if self._paused else "Pause")
+        if not self._paused:
+            self._show_samples()
+            if self._has_programs:
+                self._view.show_programs(self._programs)
+        self._show_status()
+
+    def toggle_theme(self) -> None:
+        """Switch between dark and light, and remember the choice."""
+        self._chosen = True
+        self._apply_theme(dark=not self._dark)
+        self._settings.setValue(_THEME_KEY, "dark" if self._dark else "light")
+        self._tell_system()
+
+    def toggle_line(self) -> None:
+        """Turn the line in the graphs on or off, and remember it."""
+        self._line_enabled = not self._line_enabled
+        self._view.set_line_enabled(self._line_enabled)
+        self._line_button.setText(
+            "Hide line" if self._line_enabled else "Show line"
+        )
+        self._settings.setValue(
+            _LINE_KEY, "on" if self._line_enabled else "off"
+        )
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        """Remember the size and position of the window."""
+        self._settings.setValue(_GEOMETRY_KEY, self.saveGeometry())
+        super().closeEvent(event)
+
+    def _build(self) -> None:
+        """Create the header, the live view, and the key bar."""
+        self._status = make_label("Starting...", bold=True)
+        self._time = make_label(bold=True)
+        self._line_button = KeyButton("L", "Hide line", "Show line")
+        self._line_button.clicked.connect(self.toggle_line)
+        self._theme_button = KeyButton("T", "Light theme", "Dark theme")
+        self._theme_button.clicked.connect(self.toggle_theme)
+        self._pause_button = KeyButton("P", "Pause", "Resume")
+        self._pause_button.clicked.connect(self.toggle_pause)
+        buttons = QHBoxLayout()
+        buttons.setSpacing(8)
+        buttons.addStretch()
+        buttons.addWidget(self._line_button)
+        buttons.addWidget(self._theme_button)
+        buttons.addWidget(self._pause_button)
+        header = QGridLayout()
+        header.addWidget(self._status, 0, 0)
+        header.addWidget(self._time, 0, 1, Qt.AlignmentFlag.AlignCenter)
+        header.addLayout(buttons, 0, 2)
+        # Equal sides keep the time in the middle.
+        header.setColumnStretch(0, 1)
+        header.setColumnStretch(2, 1)
+
+        self._view = LiveView()
+        keys = make_label(
+            "Left/Right  Move the line in the graphs     Ctrl+Q  Quit",
+            muted=True,
+        )
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(8)
+        layout.addLayout(header)
+        layout.addWidget(self._view, 1)
+        layout.addWidget(keys)
+        # Keeps everything in reach on small screens or with large text.
+        area = QScrollArea()
+        area.setFrameShape(QScrollArea.Shape.NoFrame)
+        area.setWidgetResizable(True)
+        area.setWidget(content)
+        self.setCentralWidget(area)
+
+    def _add_shortcuts(self) -> None:
+        """Connect the keys that work everywhere in the window."""
+        for key, action in (
+            ("P", self.toggle_pause),
+            ("T", self.toggle_theme),
+            ("L", self.toggle_line),
+            ("Left", lambda: self._view.move_cursor(1)),
+            ("Right", lambda: self._view.move_cursor(-1)),
+            ("Ctrl+Q", self.close),
+        ):
+            QShortcut(QKeySequence(key), self).activated.connect(action)
+
+    def _show_samples(self) -> None:
+        """Show the history, if there is any."""
+        if self._details is None:
+            return
+        samples = self._history.samples()
+        self._view.show_samples(samples, self._details)
+        self._time.setText(format_time(samples[-1].timestamp))
+
+    def _show_status(self) -> None:
+        """Say whether the values are live, paused, or old."""
+        if self._paused:
+            text = "Paused"
+        elif self._stale:
+            text = "No new data"
+        elif self._details is None:
+            text = "Starting..."
+        else:
+            text = "Live, last 5 minutes"
+        self._status.setText(text)
+
+    def _mark_stale(self) -> None:
+        """Say that no sample has arrived for a while."""
+        self._stale = True
+        self._show_status()
+
+    def _follow_system(self, scheme: Qt.ColorScheme) -> None:
+        """Use the system's theme, unless the user has chosen one."""
+        if not self._chosen:
+            self._apply_theme(dark=scheme == Qt.ColorScheme.Dark)
+
+    def _apply_theme(self, *, dark: bool) -> None:
+        """Change all colors, and what the theme button offers."""
+        self._dark = dark
+        self.setPalette(make_palette(DARK if dark else LIGHT))
+        self._theme_button.setText("Light theme" if dark else "Dark theme")
+
+    def _tell_system(self) -> None:
+        """Give the title bar the same theme as the window."""
+        scheme = Qt.ColorScheme.Dark if self._dark else Qt.ColorScheme.Light
+        QApplication.styleHints().setColorScheme(scheme)

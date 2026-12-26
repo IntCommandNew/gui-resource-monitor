@@ -35,3 +35,24 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-26 18:33 | 24 | `writing-documentation` | Docstrings of the restructured tests | Ruff's documentation rules pass |
 | 2026-12-26 18:33 | 24 | `writing-documents` | Updating the README, the skills, and the logs | Format and sensitive data checks pass |
 | 2026-12-26 19:11 | 25 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
+| 2026-12-26 19:17 | 26 | `testing` | First run of the tests on Linux | 78 pass, 1 skipped, with both Python versions |
+| 2026-12-26 19:17 | 26 | `writing-documents` | Updating the plan, the review report, and the logs | Format and sensitive data checks pass |
+| 2026-12-26 19:22 | 27 | `writing-documents` | Writing the log entry for this prompt | Format and sensitive data checks pass |
+| 2026-12-26 19:23 | 28 | `writing-documents` | Writing the log entry for this prompt | Format and sensitive data checks pass |
+| 2026-12-26 19:26 | 29 | `designing-ui` | Proposing the design of the live window | Mockups in both themes, waiting for the user's approval |
+| 2026-12-26 19:26 | 29 | `writing-documents` | Writing the log entries for this prompt | Format and sensitive data checks pass |
+| 2026-12-26 19:38 | 30 | `designing-ui` | Designing a second look inspired by terminal monitors | Mockups of both looks, waiting for the user's choice |
+| 2026-12-26 19:38 | 30 | `writing-documents` | Updating the logs | Format and sensitive data checks pass |
+| 2026-12-26 19:59 | 31 | `designing-ui` | Building the window and `DESIGN.md` | Checked with screenshots in both themes |
+| 2026-12-26 19:59 | 31 | `writing-code` | Writing the thread and the interface | Ruff, Pyright, and the character check pass |
+| 2026-12-26 19:59 | 31 | `writing-documentation` | Docstrings of the new modules and tests | Ruff's documentation rules pass |
+| 2026-12-26 19:59 | 31 | `testing` | Tests for phase 2 | 209 tests pass, 99% coverage |
+| 2026-12-26 19:59 | 31 | `reviewing-phase` | Review of phase 2 | Three minor findings, all fixed |
+| 2026-12-26 19:59 | 31 | `writing-documents` | `DESIGN.md`, the README, the plan, and the logs | Format and sensitive data checks pass |
+| 2026-12-26 20:22 | 32 | `designing-ui` | Fixing the buttons and adding the line button | Checked with a screenshot |
+| 2026-12-26 20:22 | 32 | `writing-code` | Fixing the reported problems | Ruff, Pyright, and the character check pass |
+| 2026-12-26 20:22 | 32 | `writing-documentation` | Docstrings of the changed code | Ruff's documentation rules pass |
+| 2026-12-26 20:22 | 32 | `testing` | Tests that reproduce the problems | 227 tests pass |
+| 2026-12-26 20:22 | 32 | `reviewing-phase` | Adding the problems to review 2 | Four minor findings, all fixed |
+| 2026-12-26 20:22 | 32 | `writing-documents` | The README, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-26 20:59 | 33 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |

@@ -43,3 +43,13 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-26 18:33 | 24 | `writing-code` | Added Pyright in strict mode, and a missing type in `check_ascii.py` | Requested by the user |
 | 2026-12-26 18:33 | 24 | `writing-documentation` | Added Pyright to the checks | Requested by the user |
 | 2026-12-26 18:33 | 24 | `writing-documents` | Restructured the tests of `check_sensitive.py` | Requested by the user |
+| 2026-12-26 19:17 | 26 | `testing` | Noted that the tests pass on Linux | First run on GitHub |
+| 2026-12-26 19:26 | 29 | `designing-ui` | Noted that a design proposal waits for approval | Phase 2 started |
+| 2026-12-26 19:38 | 30 | `designing-ui` | Noted the theme button and the two proposed looks | Requested by the user |
+| 2026-12-26 19:59 | 31 | `designing-ui` | Described the chosen look, the tools, and `DESIGN.md` | Phase 2 was built |
+| 2026-12-26 19:59 | 31 | `reviewing-phase` | Updated the phase | Phase 2 was built |
+| 2026-12-26 19:59 | 31 | `testing` | Updated the phase, and added the Qt test setup and `QTest` | Phase 2 was built |
+| 2026-12-26 19:59 | 31 | `writing-code` | Updated the phase and the packages | Phase 2 was built |
+| 2026-12-26 19:59 | 31 | `writing-documentation` | Updated the phase | Phase 2 was built |
+| 2026-12-26 19:59 | 31 | `writing-documents` | Updated the phase, and added `DESIGN.md` | Phase 2 was built |
+| 2026-12-26 20:22 | 32 | `designing-ui` | Added a note about thin lines and display scaling | A border was sometimes incomplete |

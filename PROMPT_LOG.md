@@ -503,3 +503,165 @@ None.
 
 - The answer to whether phase 1 should be committed and pushed.
 - Committed phase 1 to `main`, with the Linux tests and the log entries since prompt 21, and pushed it to GitHub.
+
+## Prompt 26
+
+- **Sent:** 2026-12-26 19:16
+- **Execution time:** 1 min 7 s
+
+### Prompt
+
+> the repo is now public. let's see if that fixes the problems.
+
+### Attachments
+
+None.
+
+### Summary
+
+- After the push in prompt 25, GitHub had refused to start the Linux tests because of the account's billing or spending limit.
+- Ran them again now that the repository is public. They pass with Python 3.13 and 3.14.
+- Checked the files in the current Git history for sensitive data. Nothing was found.
+- Updated the plan, the review report, the decision log, and the `testing` skill. Nothing was committed.
+
+## Prompt 27
+
+- **Sent:** 2026-12-26 19:22
+- **Execution time:** 10 s
+
+### Prompt
+
+> leave the address public
+
+### Attachments
+
+None.
+
+### Summary
+
+- The answer to a question about the author's contact details on GitHub. The user chose to change nothing.
+- Nothing was committed.
+
+## Prompt 28
+
+- **Sent:** 2026-12-26 19:23
+- **Execution time:** 21 s
+
+### Prompt
+
+> update the handoff so I can continue in a new session
+
+### Attachments
+
+None.
+
+### Summary
+
+- Rewrote the handoff in Claude's local memory, so that phase 2 can start in a new session.
+- Nothing was committed.
+
+## Prompt 29
+
+- **Sent:** 2026-12-26 19:24
+- **Execution time:** 1 min 48 s
+
+### Prompt
+
+> start phase 2
+
+### Attachments
+
+None.
+
+### Summary
+
+- Prepared a design proposal for the live window, which the user has to approve before any code is written.
+- Read three public design documents for reference, as planned in the `designing-ui` skill.
+- Chose metric colors for a light and a dark theme with a script that checks contrast and color blindness.
+- Drew mockups of both themes with simulated data, outside the repository.
+- No app code was written and nothing was committed.
+
+## Prompt 30
+
+- **Sent:** 2026-12-26 19:37
+- **Execution time:** 1 min 48 s
+
+### Prompt
+
+> if not already planned, add a button to switch from dark theme to light theme. also, before we build, I would like to try another look. look at similar aplications that already exist that do what our application must do, but that run in CLI. try to recreate that TUI feel inside our GUI application (design, layout etc.) and give me 2 screenshoots so I can compare between the moders looking one and the TUI insipred one.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Added a button that switches between the dark and the light theme to the design. It was not planned before.
+- Looked at screenshots of four monitors that run in a terminal: btop, bottom, htop, and Glances.
+- Drew a second look inspired by them, with the same colors and simulated data as the modern one, and updated the modern mockup.
+- The user has to choose between the two looks. No app code was written and nothing was committed.
+
+## Prompt 31
+
+- **Sent:** 2026-12-26 19:47
+- **Execution time:** 12 min 8 s
+
+### Prompt
+
+> build the TUI inspired one
+
+### Attachments
+
+None.
+
+### Summary
+
+- Built phase 2: a window that looks like a terminal monitor, with live graphs, values, details, and top programs. It can be paused and switched between a dark and a light theme.
+- Moved sampling to a background thread, which replaces the loop that printed the metrics.
+- Added tests for all new modules. All 209 tests pass with Python 3.14 and 3.13.
+- Reviewed the phase. All three findings are minor and fixed.
+- Wrote `DESIGN.md`, and updated the README, the plan, the decision log, the skills, and the Linux test workflow.
+- Nothing was committed.
+
+## Prompt 32
+
+- **Sent:** 2026-12-26 20:20
+- **Execution time:** 2 min 9 s
+
+### Prompt
+
+> looks very nice. there are, however, some problems. in the console I get this message: PS C:\Main\LinesOfCode\gui-resource-monitor> .\.venv\Scripts\python.exe -m resource_monitor
+> qt.gui.icc: fromIccProfile: Failed to parse description
+> PS C:\Main\LinesOfCode\gui-resource-monitor>
+>
+> also, the theme and pause button sometimes loose their left border when clicked. because of the way they work, the T and P also move when the text in the button changes, but it would look better if they didn't change position. also, also, the ESC to hide the line is nice, but rather useless since, if the cursor was hovering the designated area, the next mouse movement will make the line visible again. instead, add a toggle. while turned off, moving or hovering the cursor or pressing the arrow keys will do nothing. when on, it will work like it does now.
+
+### Attachments
+
+None.
+
+### Summary
+
+- The message comes from the color profile of the user's screen, which Qt cannot read completely. It is harmless, and is no longer printed.
+- The border of the buttons is now complete at every display scaling, and the buttons keep their size when their text changes.
+- Replaced Esc with a button (L) that turns the line in the graphs on and off. The choice is remembered.
+- Added tests that failed before the fixes. All 227 tests pass with Python 3.14 and 3.13.
+- Added the four problems to the review of phase 2, and updated the README and `DESIGN.md`. Nothing was committed.
+
+## Prompt 33
+
+- **Sent:** 2026-12-26 20:59
+- **Execution time:** 10 s
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- The answer to whether phase 2 should be committed and pushed.
+- Committed phase 2 to `main`, with the log entries since prompt 26, and pushed it to GitHub.

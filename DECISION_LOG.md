@@ -211,3 +211,35 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** Name tests `test_given_<state>_when_<action>_then_<expected>`, in one class for each class or function under test. Each test checks one behavior, has separate arrange, act, and assert parts, contains no `if` or loop, and uses fakes written by hand.
 - **Why:** The user wants to follow the conventions of another course's .NET assignment. The names are in lowercase, because PEP 8 asks for it and the course requires PEP rules.
 - **Alternatives:** The exact .NET form, `Given_<state>_When_<action>_Then_<expected>`, which breaks PEP 8. The assignment's other rules, about CQRS, databases, and web requests, do not apply here.
+
+## 27. Make the repository public
+
+- **Date:** 2026-12-26 (prompt 26)
+- **Status:** Accepted
+- **Decision:** The repository on GitHub is public. It was private before, although the project's notes already described it as public.
+- **Why:** GitHub refused to run the Linux tests because of the account's billing or spending limit, and its standard computers are free for public repositories. The tests ran after the change. The files in the current Git history were checked for sensitive data, and nothing was found.
+- **Alternatives:** Solving the billing problem, or running the tests in Docker on the development computer.
+
+## 28. Add a button that switches the theme
+
+- **Date:** 2026-12-26 (prompt 30)
+- **Status:** Accepted
+- **Decision:** The window has a button that switches between a dark and a light theme.
+- **Why:** The user asked for it and did not say why.
+- **Alternatives:** Only following the system's theme, which was proposed first.
+
+## 29. Give the window the look of a terminal monitor
+
+- **Date:** 2026-12-26 (prompts 30, 31)
+- **Status:** Accepted
+- **Decision:** The window looks like monitors that run in a terminal, mainly btop: a font with equal character widths, boxes with titles in the border, graphs made of dots, and meters made of segments. `DESIGN.md` describes it.
+- **Why:** The user asked for a look inspired by such programs and chose it after comparing mockups. It also shows more at once, such as the load of each core as a number.
+- **Alternatives:** A more common modern look with smooth line graphs, which reads exact curves better.
+
+## 30. Draw the live graphs without PyQtGraph
+
+- **Date:** 2026-12-26 (prompt 31)
+- **Status:** Accepted
+- **Decision:** The live graphs are drawn directly with Qt. PyQtGraph is added in phase 4, for the history and the export. This limits decision 2 to those graphs.
+- **Why:** PyQtGraph draws lines, not a grid of dots. Preparing and drawing the whole window took about 25 ms at 1920 by 1080 pixels, once per second.
+- **Alternatives:** Changing how PyQtGraph draws, or PyQtGraph's lines in a window that otherwise looks like a terminal.

@@ -1,6 +1,6 @@
 """Tests for the recent samples kept in memory."""
 
-from resource_monitor.history import History
+from resource_monitor.history import History, Statistics, summarize
 from resource_monitor.sample import Sample
 
 
@@ -63,3 +63,23 @@ class TestHistory:
         history.add(make_sample(1))
 
         assert copy == (make_sample(0),)
+
+
+class TestSummarize:
+    """Tests for `summarize`."""
+
+    def test_given_missing_values_when_summarizing_then_ignores_them(
+        self,
+    ) -> None:
+        """Missing values do not count as zero."""
+        assert summarize([10.0, None, 30.0]) == Statistics(20.0, 30.0)
+
+    def test_given_zeros_when_summarizing_then_counts_them(self) -> None:
+        """Zero is a value, unlike a missing one."""
+        assert summarize([0.0, 30.0]) == Statistics(15.0, 30.0)
+
+    def test_given_no_known_values_when_summarizing_then_has_none(
+        self,
+    ) -> None:
+        """Without values, there is no average and no highest."""
+        assert summarize([None, None]) == Statistics(None, None)

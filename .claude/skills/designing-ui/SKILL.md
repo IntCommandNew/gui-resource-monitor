@@ -10,17 +10,18 @@ description: UI and UX rules for the gui-resource-monitor desktop app (PySide6 a
 Last checked: 2026-12-26.
 
 - **Product:** desktop resource monitor for Windows. Users glance at it to see the current load, and explore past usage when something was slow.
-- **User's wish:** a modern look.
-- **Phase:** phase 1 (collection) is built and prints to the terminal. No window exists yet; it starts in phase 2.
+- **Look:** inspired by terminal monitors such as btop, chosen by the user over a modern look. `DESIGN.md` describes it and has priority over the general rules below, for example about the font.
+- **Phase:** phases 1 (collection) and 2 (live window) are built.
 - **Screens:** live CPU, memory, disk, and network, with details such as each core, sizes, battery, and uptime, and the top five programs by CPU and memory (phase 2); history with intervals, zoom, scrolling, and filters (phase 4); JPEG and PDF export (phase 5).
-- **Tools:** PySide6 widgets with Qt style sheets (QSS), and PyQtGraph for graphs.
-- **Undecided:** palette, light or dark theme, navigation, and layout. No `DESIGN.md` exists yet.
+- **Tools:** PySide6 widgets that paint themselves, colored by the window's palette (`theme.py`) without style sheets. PyQtGraph for the history and export graphs, from phase 4.
+- **Decided:** a dark and a light theme, with a button that switches between them.
+- **Undecided:** the navigation between live and history, and the layout of the history (phase 4).
 
 ## Process
 
 1. **Name the task.** Who uses this screen, for what, and what must they see first?
-2. **Plan before coding.** For a new screen, sketch the layout and list the states. Agree on the overall direction with the user once, before phase 2.
-3. **Record the design in `DESIGN.md`** at the start of phase 2: colors by role, type sizes, spacing, corner sizes, component states, and dos and don'ts. Keep the same values in one Python module. Do not scatter colors or sizes through the code.
+2. **Plan before coding.** For a new screen, sketch the layout and list the states. Agree with the user on the direction of a new view before building it.
+3. **Keep `DESIGN.md` current:** colors by role, text, spacing, states, and what not to do. Keep the same colors in `theme.py`. Do not scatter colors or sizes through the code.
 4. **Build** with the rules below.
 5. **Look at it.** Take screenshots with realistic data and compare them with `DESIGN.md`. Fix what you see and look again.
 
@@ -100,6 +101,7 @@ These are common signs of a careless, generated interface:
 
 - Most design advice is written for the web. QSS has no transitions, `box-shadow`, or variables. Use `QPropertyAnimation` if motion is needed, borders and surface colors for depth, and Python values for the colors.
 - When QSS changes a control, restyle all its states, especially `:focus`, because the native ones can disappear.
+- At 125% to 175% display scaling, a 1 px line at the edge of a widget can fall between two pixels and disappear. Draw a frame as two filled boxes, and test it at several positions.
 - Follow the system theme through `QStyleHints.colorScheme()`.
 - PyQtGraph does not read QSS. Set its background, axes, and pens from the same color module.
 - Check at 100% and 150% display scaling, at the minimum window size, and maximized.
