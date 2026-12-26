@@ -6,9 +6,9 @@ Python Project: Iacob David-Gabriel (3B4)
 
 ## Status
 
-The project is in the planning stage. There is no app to run yet.
+The app collects the metrics and prints them in the terminal. The window with graphs follows in phase 2.
 
-- [ ] Phase 1: resource data collection
+- [x] Phase 1: resource data collection
 - [ ] Phase 2: GUI design and real-time display
 - [ ] Phase 3: data storage and historical logging
 - [ ] Phase 4: historical data visualization
@@ -25,24 +25,34 @@ The project is in the planning stage. There is no app to run yet.
 | Graphs | PyQtGraph |
 | Storage | SQLite |
 | Tests | pytest, pytest-qt, pytest-cov |
-| Code and document checks | Ruff, PyMarkdown |
+| Code and document checks | Ruff, Pyright, PyMarkdown |
 
-## Development setup
+## Install and run
 
 The project is developed on Windows. In PowerShell, from the project folder:
 
 ```powershell
 py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install psutil PySide6-Essentials pyqtgraph pytest pytest-qt pytest-cov ruff pymarkdownlnt
+python -m pip install -r requirements.txt
+python -m resource_monitor
 ```
 
-Check the code and the documents:
+The app prints the metrics every second and the top programs every two seconds. Press Ctrl+C to stop it. The most recent five minutes of samples are kept in memory, and nothing is saved to disk yet.
+
+## Test and check
+
+Install the development packages, then run the tests and the checks:
 
 ```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest --cov
 python -m ruff check .
+python -m pyright
 python -m pymarkdown scan -r --respect-gitignore .
 ```
+
+GitHub also runs the tests on Linux at every push, with Python 3.13 and 3.14, as set in [tests.yml](.github/workflows/tests.yml).
 
 ## Documents
 

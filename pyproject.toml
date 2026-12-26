@@ -21,3 +21,17 @@ plugins.md013.enabled = false
 plugins.md024.siblings_only = true
 # Prompts are logged word for word, including bare links.
 plugins.md034.enabled = false
+
+[tool.pyright]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+branch = true
+source = ["resource_monitor"]

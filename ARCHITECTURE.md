@@ -1,6 +1,6 @@
 # Architecture plan
 
-**Status:** approved on 2026-12-26. Nothing described here is built yet.
+**Status:** approved on 2026-12-26. Phase 1 is built.
 
 This plan explains how the app will be built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
 
@@ -40,7 +40,7 @@ flowchart LR
 resource_monitor/
     __init__.py
     __main__.py         starts the app: python -m resource_monitor
-    sample.py           the data classes: Sample, Details, ProgramUsage
+    sample.py           the data classes: Sample, Details, ProgramUsage, TopPrograms
     collector.py        reads psutil and returns samples and details
     processes.py        finds the programs that use the most CPU and memory
     history.py          recent samples in memory, with a size limit
@@ -57,6 +57,7 @@ resource_monitor/
 tests/                  one test file per module
 requirements.txt        packages needed to run the app
 requirements-dev.txt    packages needed to test and check it
+.github/workflows/      runs the tests on Linux at every push
 ```
 
 Only `workers.py`, `export.py`, and `ui/` use Qt. The other modules are plain Python, so they can be tested without a window.
@@ -80,7 +81,7 @@ Files are added in the phase that needs them. Empty files are not created in adv
 
 "Disk usage" can mean space or activity, so the app records both.
 
-Rates are the change in a counter divided by the time that passed. A value is missing (`None`) when it cannot be read, or when a counter was reset. Missing values are shown as gaps, never as zero.
+Rates are the change in a counter divided by the time that passed. Network adapters are compared one by one, so that connecting or removing one does not look like traffic. A value is missing (`None`) when it cannot be read, or when a counter was reset. Missing values are shown as gaps, never as zero.
 
 ### Details (live only)
 
@@ -90,7 +91,7 @@ These are read with each sample and shown, but not saved, so that the database s
 - used and total memory and page file, in bytes
 - free and total space on the system drive, in bytes
 - bytes sent and received since the app started
-- whether the battery is charging
+- whether the computer is plugged in
 - time since the computer started
 
 ### Top programs (live only)
@@ -146,6 +147,7 @@ Writing one sample took less than 0.1 ms, so each sample is saved at once and a 
 | History | Reads intervals and statistics | Opens the database as read-only |
 
 - Threads exchange data only through Qt signals.
+- The sampling thread creates the collector itself, because psutil remembers earlier CPU times separately for each thread.
 - Each thread opens its own database connection. SQLite's write-ahead log lets one thread read while the other writes.
 - Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests.
 - When the window closes, both threads finish their current step and stop.

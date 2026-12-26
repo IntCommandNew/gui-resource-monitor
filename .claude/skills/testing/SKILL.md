@@ -9,10 +9,12 @@ description: Rules for writing and running tests in the gui-resource-monitor pro
 
 Last checked: 2026-12-26.
 
-- **Phase:** planning. The only tests so far are for `check_sensitive.py`, next to that script in `.claude/skills/writing-documents/scripts`. pytest skips that folder unless it is named. Tests of the app start in phase 1 and grow with every phase, although the course lists testing under phase 6.
+- **Phase:** phase 1 (collection) is built, with tests in `tests/`. The tests for `check_sensitive.py` are next to that script in `.claude/skills/writing-documents/scripts`, and run only when that folder is named. Tests grow with every phase, although the course lists testing under phase 6.
 - **Required by phase 6:** unit and integration tests for collection, storage, and display, and complete coverage.
-- **Tools:** pytest, pytest-qt, and pytest-cov in `.venv` (Python 3.14).
+- **Tools:** pytest, pytest-qt, and pytest-cov in `.venv` (Python 3.14). Settings are in `pyproject.toml`. Add pytest-qt to `requirements-dev.txt` in phase 2.
 - **Speed measured in planning:** about 6 ms to draw 300 live points and 36 ms to draw a week of one-second samples.
+- **On GitHub:** `.github/workflows/tests.yml` runs the tests on Linux at every push, with Python 3.13 and 3.14. Tests must pass there too, so skip the ones that need Windows with `skipif`. It has not run yet. In phase 2, pytest-qt will need Qt's system libraries and `offscreen` mode there.
+- **Not covered on purpose:** the `if __name__ == "__main__"` line. Run the real app to check it.
 - **Structure:** follow `ARCHITECTURE.md`, approved by the user: tests in `tests/`, one file per module, and the package `resource_monitor`.
 
 ## Rules
@@ -21,8 +23,27 @@ Last checked: 2026-12-26.
 2. For a bug, first write a test that fails because of it, then fix it.
 3. Test behavior that a caller or user can see, not private details.
 4. Cover normal use, limits (empty, one, very many), and failures (sensor error, locked or missing database, invalid interval, unwritable export path).
-5. Name tests after the behavior: `test_history_drops_oldest_sample_when_full`.
+5. Name tests after the behavior, as `test_given_<state>_when_<action>_then_<expected>`, in lowercase because of PEP 8. Put them in a class `Test<ClassUnderTest>`, or `Test<FunctionUnderTest>` for a function.
 6. Tests must not depend on order, real time, the real machine's load, the network, or the user's own data.
+7. Test one behavior in each test. Separate arrange, act, and assert with blank lines.
+8. Do not use `if` or loops in a test. Use `pytest.mark.parametrize` for variants of the input, and a helper function for repeated work.
+9. Write fakes by hand, as classes or functions. Do not use a mocking library. pytest's `monkeypatch` puts them in place.
+10. Do not call private functions of the app. Replacing one with `monkeypatch` is allowed at the border to the operating system.
+
+```python
+class TestHistory:
+    """Tests for `History`."""
+
+    def test_given_full_history_when_adding_then_oldest_is_dropped(
+        self,
+    ) -> None:
+        """The size limit holds, and the newest samples stay."""
+        history = make_history(max_samples=3, count=1000)
+
+        history.add(make_sample(1000))
+
+        assert history.samples()[0] == make_sample(998)
+```
 
 ### Techniques
 

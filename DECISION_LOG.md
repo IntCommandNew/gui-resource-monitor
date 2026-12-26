@@ -179,3 +179,35 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** On Windows, read all processes with `NtQuerySystemInformation` through `ctypes`. Use psutil on other systems.
 - **Why:** In a test, psutil needed 1.8 s and a full CPU core for 290 processes, and the direct call needed 7 ms for the same values. A monitor should not slow down the computer. It is also fast enough for the sampling thread, so no third thread is needed. The source code of psutil 7.2.2 shows that the slow path exists only on Windows, so other systems do not need a replacement (prompt 19).
 - **Alternatives:** psutil in a separate, slower thread, or leaving out protected system processes. The drawback of the direct call is that Microsoft may change it, so the app must continue without the list if it fails.
+
+## 23. Pin exact package versions
+
+- **Date:** 2026-12-26 (prompt 22)
+- **Status:** Accepted
+- **Decision:** List exact versions in `requirements.txt` and `requirements-dev.txt`, and add each package in the phase that first uses it.
+- **Why:** Anyone who installs the project, such as the teaching assistant, gets the versions it was tested with.
+- **Alternatives:** Version ranges, which bring updates automatically but can break the app without a change in the project.
+
+## 24. Run the tests on Linux on GitHub
+
+- **Date:** 2026-12-26 (prompts 22, 23)
+- **Status:** Accepted
+- **Decision:** GitHub runs the tests on Linux at every push and pull request, with Python 3.13 and 3.14.
+- **Why:** The app is developed on Windows, and processes are read differently on other systems. The run also shows how fast psutil reads processes on Linux, which had not been measured.
+- **Alternatives:** Testing only on the development computer.
+
+## 25. Check types with Pyright in strict mode
+
+- **Date:** 2026-12-26 (prompt 24)
+- **Status:** Accepted
+- **Decision:** All code must pass Pyright in strict mode. The setting is in `pyproject.toml`.
+- **Why:** The user turned strict mode on in VS Code and wanted to keep it if every error could be resolved, which was possible without silencing any. VS Code uses the same checker, so both show the same errors.
+- **Alternatives:** A more permissive mode.
+
+## 26. Name tests with given, when, and then
+
+- **Date:** 2026-12-26 (prompt 24)
+- **Status:** Accepted
+- **Decision:** Name tests `test_given_<state>_when_<action>_then_<expected>`, in one class for each class or function under test. Each test checks one behavior, has separate arrange, act, and assert parts, contains no `if` or loop, and uses fakes written by hand.
+- **Why:** The user wants to follow the conventions of another course's .NET assignment. The names are in lowercase, because PEP 8 asks for it and the course requires PEP rules.
+- **Alternatives:** The exact .NET form, `Given_<state>_When_<action>_Then_<expected>`, which breaks PEP 8. The assignment's other rules, about CQRS, databases, and web requests, do not apply here.

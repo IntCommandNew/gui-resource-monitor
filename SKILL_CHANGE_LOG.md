@@ -30,3 +30,16 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-26 17:19 | 18 | `testing` | Added the Windows process call to the values that tests replace | The plan changed |
 | 2026-12-26 17:19 | 18 | `designing-ui` | Added the details and the top programs to the live screen | The plan changed |
 | 2026-12-26 17:35 | 20 | `writing-documents` | Added `HANDOFF.md` to the context | New document |
+| 2026-12-26 17:39 | 21 | `writing-documents` | Removed `HANDOFF.md` from the context, and added that handoffs stay in local memory | Requested by the user |
+| 2026-12-26 17:49 | 22 | `writing-code` | Updated the phase, and added the packages, the thread rule for `Collector`, and the exception for `print` | Phase 1 was built |
+| 2026-12-26 17:49 | 22 | `writing-documentation` | Updated the phase | Phase 1 was built |
+| 2026-12-26 17:49 | 22 | `testing` | Updated the phase, and added the settings and what is not covered on purpose | Phase 1 was built |
+| 2026-12-26 17:49 | 22 | `reviewing-phase` | Updated the phase | Phase 1 was built |
+| 2026-12-26 17:49 | 22 | `designing-ui` | Updated the phase | Phase 1 was built |
+| 2026-12-26 17:49 | 22 | `writing-documents` | Updated the phase and the description of the README | Phase 1 was built |
+| 2026-12-26 18:07 | 23 | `testing` | Added the Linux tests on GitHub | Requested by the user |
+| 2026-12-26 18:07 | 23 | `reviewing-phase` | Added the Linux tests on GitHub | Requested by the user |
+| 2026-12-26 18:33 | 24 | `testing` | Added the new test names, the structure of a test, and an example | Requested by the user |
+| 2026-12-26 18:33 | 24 | `writing-code` | Added Pyright in strict mode, and a missing type in `check_ascii.py` | Requested by the user |
+| 2026-12-26 18:33 | 24 | `writing-documentation` | Added Pyright to the checks | Requested by the user |
+| 2026-12-26 18:33 | 24 | `writing-documents` | Restructured the tests of `check_sensitive.py` | Requested by the user |

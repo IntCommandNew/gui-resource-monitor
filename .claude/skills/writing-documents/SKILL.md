@@ -10,8 +10,9 @@ description: Rules for standalone documents in the gui-resource-monitor project.
 Last checked: 2026-12-26.
 
 - **Readers:** the user, a computer science student, and the teaching assistant who grades the project on GitHub.
-- **Phase:** planning.
-- **Documents:** `README.md` (purpose, status, and development setup), `SPECIFICATIONS.md` (from the course pages), `ARCHITECTURE.md` (approved plan), `PROMPT_LOG.md`, `SKILL_USAGE_LOG.md`, `SKILL_CHANGE_LOG.md`, `CODE_REVIEW_LOG.md`, `DECISION_LOG.md`, `HANDOFF.md` (starting point for the session that builds phase 1).
+- **Phase:** phase 1 (collection) is built.
+- **Documents:** `README.md` (purpose, status, and how to install, run, and test), `SPECIFICATIONS.md` (from the course pages), `ARCHITECTURE.md` (approved plan), `PROMPT_LOG.md`, `SKILL_USAGE_LOG.md`, `SKILL_CHANGE_LOG.md`, `CODE_REVIEW_LOG.md`, `DECISION_LOG.md`.
+- **Handoffs between sessions:** kept in Claude's local memory, never in the repository.
 - **Visibility:** everything in the repository is public on GitHub.
 - **Format:** Markdown, displayed by GitHub. Rules are under `[tool.pymarkdown]` in `pyproject.toml`. The markdownlint extension in VS Code reads the same rules from `.markdownlint.json`, so change both files together.
 

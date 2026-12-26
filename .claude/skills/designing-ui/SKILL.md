@@ -11,7 +11,7 @@ Last checked: 2026-12-26.
 
 - **Product:** desktop resource monitor for Windows. Users glance at it to see the current load, and explore past usage when something was slow.
 - **User's wish:** a modern look.
-- **Phase:** planning. No interface exists yet; it starts in phase 2.
+- **Phase:** phase 1 (collection) is built and prints to the terminal. No window exists yet; it starts in phase 2.
 - **Screens:** live CPU, memory, disk, and network, with details such as each core, sizes, battery, and uptime, and the top five programs by CPU and memory (phase 2); history with intervals, zoom, scrolling, and filters (phase 4); JPEG and PDF export (phase 5).
 - **Tools:** PySide6 widgets with Qt style sheets (QSS), and PyQtGraph for graphs.
 - **Undecided:** palette, light or dark theme, navigation, and layout. No `DESIGN.md` exists yet.

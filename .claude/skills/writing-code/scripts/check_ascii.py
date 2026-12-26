@@ -29,7 +29,7 @@ def list_code_files() -> list[Path]:
 
 def find_problems(path: Path) -> list[str]:
     """Return one message for each character outside printable ASCII."""
-    problems = []
+    problems: list[str] = []
     text = path.read_bytes().decode("utf-8")
     for row, line in enumerate(text.split("\n"), start=1):
         for column, char in enumerate(line.removesuffix("\r"), start=1):

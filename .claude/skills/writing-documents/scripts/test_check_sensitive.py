@@ -33,30 +33,45 @@ HARMLESS = [
 ]
 
 
-@pytest.mark.parametrize(("text", "kind"), SENSITIVE)
-def test_sensitive_value_is_reported_with_its_line(
-    text: str, kind: str
-) -> None:
-    """Each kind of sensitive value is found on the right line."""
-    assert (2, kind) in find_sensitive(f"first line\n{text}\n")
+class TestFindSensitive:
+    """Tests for `find_sensitive`."""
+
+    @pytest.mark.parametrize(("text", "kind"), SENSITIVE)
+    def test_given_sensitive_value_when_searching_then_returns_its_line(
+        self, text: str, kind: str
+    ) -> None:
+        """Each kind of sensitive value is found on the right line."""
+        found = find_sensitive(f"first line\n{text}\n")
+
+        assert (2, kind) in found
+
+    @pytest.mark.parametrize("text", HARMLESS)
+    def test_given_harmless_text_when_searching_then_finds_nothing(
+        self, text: str
+    ) -> None:
+        """Ordinary and already redacted text passes."""
+        found = find_sensitive(text)
+
+        assert found == []
 
 
-@pytest.mark.parametrize("text", HARMLESS)
-def test_harmless_text_is_not_reported(text: str) -> None:
-    """Ordinary and already redacted text passes."""
-    assert find_sensitive(text) == []
+class TestMain:
+    """Tests for `main`."""
 
+    def test_given_file_with_secret_when_checking_then_hides_the_value(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A finding fails the check without printing the value."""
+        log = tmp_path / "log.md"
+        log.write_text("password" + ": hunter2go", encoding="utf-8")
+        monkeypatch.setattr(sys, "argv", ["check_sensitive.py", str(log)])
 
-def test_report_does_not_repeat_the_secret(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    """A finding fails the check without printing the value."""
-    log = tmp_path / "log.md"
-    log.write_text("password" + ": hunter2go", encoding="utf-8")
-    monkeypatch.setattr(sys, "argv", ["check_sensitive.py", str(log)])
-    assert main() == 1
-    output = capsys.readouterr().out
-    assert "log.md:1: possible password or key" in output
-    assert "hunter2go" not in output
+        status = main()
+
+        output = capsys.readouterr().out
+        assert status == 1
+        assert "log.md:1: possible password or key" in output
+        assert "hunter2go" not in output

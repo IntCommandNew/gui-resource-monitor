@@ -405,3 +405,101 @@ None.
 
 - Committed the architecture plan, the README, `.gitignore`, and the updated skills and logs to `main`, and pushed them to GitHub.
 - After the commit, wrote `HANDOFF.md` for the session that builds phase 1.
+
+## Prompt 21
+
+- **Sent:** 2026-12-26 17:39
+- **Execution time:** 17 s
+
+### Prompt
+
+> integrate the handoff file in the local claude files so that we don't have to manage another separate file since I don't want the handoff to get to GitHub.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Moved the content of `HANDOFF.md` to Claude's local memory for this project, outside the repository, and deleted the file. It was never committed.
+- Updated the `writing-documents` skill: handoffs stay in local memory.
+- Nothing was committed.
+
+## Prompt 22
+
+- **Sent:** 2026-12-26 17:41
+- **Execution time:** 7 min 51 s
+
+### Prompt
+
+> start phase 1
+
+### Attachments
+
+None.
+
+### Summary
+
+- Built phase 1: `python -m resource_monitor` prints the metrics every second and the top programs every two seconds, until Ctrl+C.
+- Wrote 72 tests, which all pass, and added `requirements.txt` and `requirements-dev.txt`.
+- Reviewed the phase in `CODE_REVIEW_LOG.md`. Both minor findings are fixed.
+- Updated the README, the plan, the decision log, and all project skills.
+- Nothing was committed.
+
+## Prompt 23
+
+- **Sent:** 2026-12-26 18:07
+- **Execution time:** 32 s
+
+### Prompt
+
+> add the Linux tests
+
+### Attachments
+
+None.
+
+### Summary
+
+- Added `.github/workflows/tests.yml`: GitHub runs the tests on Linux at every push and pull request, with Python 3.13 and 3.14.
+- Updated the README, the plan, the review report, the decision log, and two skills.
+- The workflow has not run yet, because nothing was committed or pushed.
+
+## Prompt 24
+
+- **Sent:** 2026-12-26 18:30
+- **Execution time:** 3 min 41 s
+
+### Prompt
+
+> read @Assignment2.docx , then delete it. it states some specifications for a .NET project I work on. not everything from it is relevant for us, but some things can be of help, like the naming conventions for tests that I want you to follow from now on. also, I set python.analysis.typeCheckingMode to strict in VSCode settings and now there are a bunch of errors flagged in code. see ig you can resolve all of them. if not, I will lower the check mode to something more permissive.
+
+### Attachments
+
+- `Assignment2.docx`: a university assignment for a .NET web API, about commands and queries, unit and integration tests, and code review, all written through Claude skills. It includes naming conventions and good practices for tests.
+
+### Summary
+
+- Read the assignment and deleted it. It was never committed.
+- Renamed and restructured all tests to follow its conventions, adapted to PEP 8, and added the rules to the `testing` skill.
+- Resolved all 45 errors that Pyright, the checker used by VS Code, reported in strict mode, without silencing any. Added Pyright to the project's checks.
+- Updated the README, the decision log, the review report, and four skills.
+- Nothing was committed.
+
+## Prompt 25
+
+- **Sent:** 2026-12-26 19:11
+- **Execution time:** 11 s
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- The answer to whether phase 1 should be committed and pushed.
+- Committed phase 1 to `main`, with the Linux tests and the log entries since prompt 21, and pushed it to GitHub.
