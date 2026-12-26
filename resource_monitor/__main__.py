@@ -3,15 +3,83 @@
 Start it with `python -m resource_monitor`.
 """
 
+import logging
 import signal
 import sys
-from types import FrameType
+from collections.abc import Generator
+from contextlib import contextmanager
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+from types import FrameType, TracebackType
 
-from PySide6.QtCore import QLoggingCategory, QSettings
+from PySide6.QtCore import QLoggingCategory, QSettings, QStandardPaths
 from PySide6.QtWidgets import QApplication
 
 from resource_monitor.ui.main_window import TITLE, MainWindow
 from resource_monitor.workers import SamplingThread
+
+DATABASE_NAME = "history.db"
+LOG_NAME = "resource_monitor.log"
+MAX_LOG_BYTES = 1_000_000
+
+logger = logging.getLogger(__name__)
+
+
+def data_folder() -> Path:
+    """Return the user's folder for the database and the log file."""
+    return Path(
+        QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.AppLocalDataLocation
+        )
+    )
+
+
+@contextmanager
+def log_to_file(path: Path) -> Generator[None]:
+    """Write log messages and unexpected errors to a file meanwhile.
+
+    If the folder cannot be created, they only go to the terminal.
+    """
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        logger.warning("Cannot create the log file: %s", error)
+        yield
+        return
+    handler = RotatingFileHandler(
+        path,
+        maxBytes=MAX_LOG_BYTES,
+        backupCount=1,
+        encoding="utf-8",
+        delay=True,
+    )
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
+    )
+    root = logging.getLogger()
+    earlier_level, earlier_hook = root.level, sys.excepthook
+
+    def log_error(
+        kind: type[BaseException],
+        error: BaseException,
+        traceback: TracebackType | None,
+    ) -> None:
+        """Log an error that nothing handled, and also print it."""
+        logger.critical(
+            "Unexpected error", exc_info=(kind, error, traceback)
+        )
+        earlier_hook(kind, error, traceback)
+
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
+    sys.excepthook = log_error
+    try:
+        yield
+    finally:
+        sys.excepthook = earlier_hook
+        root.setLevel(earlier_level)
+        root.removeHandler(handler)
+        handler.close()
 
 
 def main() -> int:
@@ -31,16 +99,19 @@ def main() -> int:
     settings = QSettings(
         QSettings.Format.IniFormat, QSettings.Scope.UserScope, TITLE, "window"
     )
-    window = MainWindow(settings)
-    thread = SamplingThread()
-    thread.sampled.connect(window.add_sample)
-    thread.programs_updated.connect(window.set_programs)
-    window.show()
-    thread.start()
-    try:
-        return app.exec()
-    finally:
-        thread.stop()
+    folder = data_folder()
+    with log_to_file(folder / LOG_NAME):
+        window = MainWindow(settings)
+        thread = SamplingThread(folder / DATABASE_NAME)
+        thread.sampled.connect(window.add_sample)
+        thread.programs_updated.connect(window.set_programs)
+        thread.saving_changed.connect(window.show_saving_problem)
+        window.show()
+        thread.start()
+        try:
+            return app.exec()
+        finally:
+            thread.stop()
 
 
 if __name__ == "__main__":

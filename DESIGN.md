@@ -76,6 +76,7 @@ Keys
 | Live | "Live, last 5 minutes" |
 | Paused | "Paused". The values stay, samples are still collected, and "Resume" catches up |
 | No sample for 5 seconds | "No new data" |
+| Samples cannot be saved | "History is not being saved." with the file and the reason, below the header, until saving works again |
 | Programs cannot be read | "Not available" in both tables |
 
 Buttons change color under the mouse and when pressed, and show a frame when they are selected. They have room for their longest text, so the keys never move.

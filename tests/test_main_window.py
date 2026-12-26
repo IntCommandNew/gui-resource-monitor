@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from pytestqt.qtbot import QtBot
 
 from resource_monitor.ui.graph import DotGraph
@@ -55,6 +55,12 @@ def button(window: MainWindow, text: str) -> QPushButton:
 def click(window: MainWindow, text: str) -> None:
     """Click the button with that text."""
     QTest.mouseClick(button(window, text), Qt.MouseButton.LeftButton)
+
+
+def saving_label(window: MainWindow) -> QLabel:
+    """Return the label that says that history is not saved."""
+    labels = window.findChildren(QLabel)
+    return next(label for label in labels if "History" in label.text())
 
 
 class TestMainWindow:
@@ -159,6 +165,31 @@ class TestMainWindow:
         window.add_sample(make_sample(), DETAILS)
 
         qtbot.waitUntil(lambda: "No new data" in texts(window))
+
+    def test_given_saving_problem_when_reported_then_shows_reason(
+        self, window: MainWindow
+    ) -> None:
+        """The user learns that history is missing, also when paused."""
+        window.toggle_pause()
+
+        window.show_saving_problem("history.db: disk full")
+
+        label = saving_label(window)
+        assert label.isVisible()
+        assert label.text() == (
+            "History is not being saved. history.db: disk full"
+        )
+
+    def test_given_saving_problem_when_solved_then_hides_it(
+        self, window: MainWindow
+    ) -> None:
+        """The message disappears by itself."""
+        window.show_saving_problem("history.db: disk full")
+        label = saving_label(window)
+
+        window.show_saving_problem("")
+
+        assert not label.isVisible()
 
     def test_given_theme_when_clicking_button_then_switches_and_back(
         self, window: MainWindow

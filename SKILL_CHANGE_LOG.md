@@ -53,3 +53,10 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-26 19:59 | 31 | `writing-documentation` | Updated the phase | Phase 2 was built |
 | 2026-12-26 19:59 | 31 | `writing-documents` | Updated the phase, and added `DESIGN.md` | Phase 2 was built |
 | 2026-12-26 20:22 | 32 | `designing-ui` | Added a note about thin lines and display scaling | A border was sometimes incomplete |
+| 2026-12-26 21:00 | 33 | `testing` | Noted that the tests of phase 2 pass on Linux | First run on GitHub |
+| 2026-12-26 21:12 | 34 | `writing-code` | Updated the phase, and described the storage | Phase 3 was built |
+| 2026-12-26 21:12 | 34 | `testing` | Updated the phase, and added how to test locks and protect the user's history | Phase 3 was built |
+| 2026-12-26 21:12 | 34 | `writing-documentation` | Updated the phase | Phase 3 was built |
+| 2026-12-26 21:12 | 34 | `writing-documents` | Updated the phase | Phase 3 was built |
+| 2026-12-26 21:12 | 34 | `designing-ui` | Updated the phase | Phase 3 was built |
+| 2026-12-26 21:12 | 34 | `reviewing-phase` | Updated the phase | Phase 3 was built |

@@ -101,6 +101,17 @@ class MainWindow(QMainWindow):
         if not self._paused:
             self._view.show_programs(top)
 
+    def show_saving_problem(self, problem: str) -> None:
+        """Say why history is not being saved, or hide the message.
+
+        Args:
+            problem: The reason, or an empty text if saving works.
+        """
+        self._saving_problem.setText(
+            f"History is not being saved. {problem}" if problem else ""
+        )
+        self._saving_problem.setVisible(bool(problem))
+
     def toggle_pause(self) -> None:
         """Freeze the values, or catch up with the newest ones.
 
@@ -161,6 +172,14 @@ class MainWindow(QMainWindow):
         header.setColumnStretch(0, 1)
         header.setColumnStretch(2, 1)
 
+        self._saving_problem = make_label(bold=True)
+        self._saving_problem.setWordWrap(True)
+        # Lets the user copy the path of the database.
+        self._saving_problem.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        self._saving_problem.hide()
+
         self._view = LiveView()
         keys = make_label(
             "Left/Right  Move the line in the graphs     Ctrl+Q  Quit",
@@ -171,6 +190,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(12, 8, 12, 8)
         layout.setSpacing(8)
         layout.addLayout(header)
+        layout.addWidget(self._saving_problem)
         layout.addWidget(self._view, 1)
         layout.addWidget(keys)
         # Keeps everything in reach on small screens or with large text.

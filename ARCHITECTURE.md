@@ -1,6 +1,6 @@
 # Architecture plan
 
-**Status:** approved on 2026-12-26. Phases 1 and 2 are built.
+**Status:** approved on 2026-12-26. Phases 1 to 3 are built.
 
 This plan explains how the app will be built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
 
@@ -118,7 +118,7 @@ psutil uses the same Windows function internally. Microsoft says that the functi
 
 ### Database
 
-The file is stored in the user's local application data folder, outside the repository.
+The file `history.db` is stored in the user's local application data folder, outside the repository. On Windows this is `%LOCALAPPDATA%\Resource Monitor`.
 
 | Table | Content | Kept for |
 | --- | --- | --- |
@@ -134,11 +134,20 @@ The second table exists for speed. In a test with 30 days of samples (2.6 millio
 | 1 week | 1.1 s |
 | 30 days | 4.7 s |
 
-Intervals of up to one day are therefore read from `samples`, and longer ones from `minute_summaries`, which has 60 times fewer rows. Keeping the minimum and maximum means that short peaks stay visible in long intervals.
+Intervals of up to one day are therefore read from `samples`, and longer ones from `minute_summaries`, which has 60 times fewer rows. Keeping the minimum and maximum means that short peaks stay visible in long intervals. Short intervals from more than 30 days ago are also read from `minute_summaries`.
 
-With all nine values, 30 days are expected to need about 240 MB.
+The finished `storage.py` was measured with full tables, 30 days of samples and one year of summaries, with all nine values:
 
-Writing one sample took less than 0.1 ms, so each sample is saved at once and a crash loses at most the last one.
+| What | Result |
+| --- | --- |
+| Size of the file | 376 MB, of which the samples need 222 MB |
+| Saving one sample | 0.14 ms (median), 8 ms (slowest of 3,000) |
+| Reading 1 hour, 1 day, 1 week, 30 days | 48 ms, 195 ms, 64 ms, 210 ms |
+| Reading 1 year | 3 s |
+
+- Each sample is saved at once, together with the new summary of its minute, so a crash loses at most the last sample. A power failure can lose the last few.
+- Old rows are deleted with every new sample, at most 1,000 at a time, so that no sample has to wait for a long deletion. The space is used again, but the file does not shrink.
+- An interval is returned as at most about 1,000 points. Each has the average, minimum, maximum, and number of values of every metric. Times without samples have no point.
 
 ## Threads
 
@@ -158,9 +167,9 @@ Writing one sample took less than 0.1 ms, so each sample is saved at once and a 
 ## Errors
 
 - **A metric cannot be read:** its value is missing in that sample, and the others continue.
-- **The database cannot be opened or written:** live monitoring continues, and the window says that history is not being saved.
+- **The database cannot be opened or written:** live monitoring continues, and the window says that history is not being saved, and why. The app tries again with every sample. It never deletes or replaces a damaged file, because the user may want to repair it.
 - **An export fails:** the window says why, and the user can choose another place.
-- Details of every error go to a log file next to the database.
+- Errors go to `resource_monitor.log`, next to the database. It is limited to 1 MB, plus one older file of the same size.
 
 ## Phases
 

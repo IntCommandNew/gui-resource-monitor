@@ -56,3 +56,10 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-26 20:22 | 32 | `reviewing-phase` | Adding the problems to review 2 | Four minor findings, all fixed |
 | 2026-12-26 20:22 | 32 | `writing-documents` | The README, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
 | 2026-12-26 20:59 | 33 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
+| 2026-12-26 21:12 | 34 | `writing-code` | Writing the storage, the saving, and the log file | Ruff, Pyright, and the character check pass |
+| 2026-12-26 21:12 | 34 | `writing-documentation` | Docstrings of the new code and tests | Ruff's documentation rules pass |
+| 2026-12-26 21:12 | 34 | `testing` | Tests for phase 3 | 266 tests pass, 99% coverage |
+| 2026-12-26 21:12 | 34 | `designing-ui` | The message that history is not being saved | Checked with screenshots at two sizes |
+| 2026-12-26 21:12 | 34 | `reviewing-phase` | Review of phase 3 | One major and two minor findings, all fixed |
+| 2026-12-26 21:12 | 34 | `writing-documents` | The README, the plan, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-26 22:06 | 35 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |

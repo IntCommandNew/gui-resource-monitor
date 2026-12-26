@@ -243,3 +243,19 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** The live graphs are drawn directly with Qt. PyQtGraph is added in phase 4, for the history and the export. This limits decision 2 to those graphs.
 - **Why:** PyQtGraph draws lines, not a grid of dots. Preparing and drawing the whole window took about 25 ms at 1920 by 1080 pixels, once per second.
 - **Alternatives:** Changing how PyQtGraph draws, or PyQtGraph's lines in a window that otherwise looks like a terminal.
+
+## 31. Update the minute summary and delete old rows with every sample
+
+- **Date:** 2026-12-26 (prompt 34)
+- **Status:** Accepted
+- **Decision:** Saving a sample also recalculates the summary of its minute and deletes at most 1,000 old rows from each table, all in one transaction.
+- **Why:** The summaries are always right, also after a crash, a restart, or a change of the clock, without any code for these cases. Saving still takes only about 0.14 ms. Small deletions never delay a sample, even after a month without the app, and limit the loss if the clock is wrong for a short time.
+- **Alternatives:** Summarizing each minute when it ends and cleaning up once an hour. That writes less, but needs extra steps after a crash, and can block the sampling for seconds.
+
+## 32. Report a damaged database, but never replace it
+
+- **Date:** 2026-12-26 (prompt 34)
+- **Status:** Accepted
+- **Decision:** If the database cannot be used, the window says why and the app tries again with every sample. The file stays as it is, and the README explains how to start a new one.
+- **Why:** The file may hold a year of history that can still be repaired, and a locked file or a full disk usually recovers without help.
+- **Alternatives:** Renaming the damaged file and starting a new one automatically, which saves the user a step but can hide that the history is gone.

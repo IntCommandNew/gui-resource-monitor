@@ -665,3 +665,43 @@ None.
 
 - The answer to whether phase 2 should be committed and pushed.
 - Committed phase 2 to `main`, with the log entries since prompt 26, and pushed it to GitHub.
+
+## Prompt 34
+
+- **Sent:** 2026-12-26 21:04
+- **Execution time:** 8 min 48 s
+
+### Prompt
+
+> start phase 3
+
+### Attachments
+
+None.
+
+### Summary
+
+- Built phase 3: every sample is saved in an SQLite database, with a summary for each minute. Samples are kept for 30 days and summaries for a year.
+- Added the reading of any interval as a limited number of points, which the history screen of phase 4 will use.
+- The window now says when history is not being saved, and why. Errors go to a log file next to the database.
+- Added tests. All 266 tests pass with Python 3.14 and 3.13.
+- Reviewed the phase. One major and two minor findings, all fixed.
+- Updated the README, the plan, `DESIGN.md`, the decision log, and the skills. Nothing was committed.
+
+## Prompt 35
+
+- **Sent:** 2026-12-26 22:06
+- **Execution time:** 9 s
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- The answer to whether phase 3 should be committed and pushed.
+- Committed phase 3 to `main`, with the log updates left over from prompt 33, and pushed it to GitHub.

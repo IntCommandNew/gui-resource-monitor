@@ -10,7 +10,7 @@ description: Rules for documenting code in the gui-resource-monitor project acco
 Last checked: 2026-12-26.
 
 - **Why it matters:** the course requires the whole project to be documented according to PEP specifications. Without it, the project is not graded.
-- **Phase:** phases 1 (collection) and 2 (live window) are built and documented.
+- **Phase:** phases 1 (collection), 2 (live window), and 3 (storage) are built and documented.
 - **Standards:** PEP 257 (docstrings), PEP 8 (comments), PEP 484 (type hints).
 - **Checked by:** Ruff's `D`, `ANN`, and `W505` rules, and Pyright in strict mode for the types, set in `pyproject.toml`.
 

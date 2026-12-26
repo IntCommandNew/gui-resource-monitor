@@ -11,7 +11,7 @@ Last checked: 2026-12-26.
 
 - **Product:** desktop resource monitor for Windows. Users glance at it to see the current load, and explore past usage when something was slow.
 - **Look:** inspired by terminal monitors such as btop, chosen by the user over a modern look. `DESIGN.md` describes it and has priority over the general rules below, for example about the font.
-- **Phase:** phases 1 (collection) and 2 (live window) are built.
+- **Phase:** phases 1 (collection), 2 (live window), and 3 (storage) are built. Phase 3 only added the message that history is not being saved.
 - **Screens:** live CPU, memory, disk, and network, with details such as each core, sizes, battery, and uptime, and the top five programs by CPU and memory (phase 2); history with intervals, zoom, scrolling, and filters (phase 4); JPEG and PDF export (phase 5).
 - **Tools:** PySide6 widgets that paint themselves, colored by the window's palette (`theme.py`) without style sheets. PyQtGraph for the history and export graphs, from phase 4.
 - **Decided:** a dark and a light theme, with a button that switches between them.

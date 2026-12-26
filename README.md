@@ -6,11 +6,11 @@ Python Project: Iacob David-Gabriel (3B4)
 
 ## Status
 
-The app shows the metrics live in a window. Saving them, the history, and the export follow in the next phases.
+The app shows the metrics live in a window and saves them in a database. Showing the history and exporting it follow in the next phases.
 
 - [x] Phase 1: resource data collection
 - [x] Phase 2: GUI design and real-time display
-- [ ] Phase 3: data storage and historical logging
+- [x] Phase 3: data storage and historical logging
 - [ ] Phase 4: historical data visualization
 - [ ] Phase 5: exporting graphs and reports
 - [ ] Phase 6: testing, performance optimization, and refinement
@@ -23,7 +23,7 @@ The app shows the metrics live in a window. Saving them, the history, and the ex
 | System metrics | psutil |
 | Interface | PySide6 |
 | Graphs | Drawn with Qt; PyQtGraph for the history (from phase 4) |
-| Storage | SQLite (from phase 3) |
+| Storage | SQLite |
 | Tests | pytest, pytest-qt, pytest-cov |
 | Code and document checks | Ruff, Pyright, PyMarkdown |
 
@@ -48,7 +48,20 @@ The window shows the last five minutes of CPU, memory, disk, and network use, an
 | Left, Right | Move that line, as pointing at a graph does |
 | Ctrl+Q | Quit |
 
-The samples are only kept in memory for now. The theme, the line setting, and the window's size are saved in a settings file of the user.
+The theme, the line setting, and the window's size are saved in a settings file of the user.
+
+## Saved data
+
+While the app runs, it saves every sample on this computer only. On Windows, the files are in `%LOCALAPPDATA%\Resource Monitor`:
+
+| File | Content |
+| --- | --- |
+| `history.db` | Samples of the last 30 days, and a summary of each minute of the last year. With full tables, it needs about 380 MB. |
+| `resource_monitor.log` | Errors |
+
+SQLite also creates `history.db-wal` and `history.db-shm` while the database is in use. The names of programs are not saved.
+
+If the window says that history is not being saved because the file is not a database, close the app and move `history.db` to another folder. The app creates a new one at the next start.
 
 ## Test and check
 

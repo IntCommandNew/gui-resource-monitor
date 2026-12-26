@@ -10,9 +10,10 @@ description: Rules for writing or changing code in the gui-resource-monitor proj
 Last checked: 2026-12-26.
 
 - **Project:** desktop app that shows live and past CPU, memory, disk, and network usage. Requirements are in `SPECIFICATIONS.md`.
-- **Phase:** phases 1 (collection) and 2 (live window) are built. Phase 3 (storage) is next.
+- **Phase:** phases 1 (collection), 2 (live window), and 3 (storage) are built. Phase 4 (history) is next.
 - **Python:** 3.14 in `.venv`. The code must also run on 3.13, so do not use features that only 3.14 has.
-- **Stack:** psutil, PySide6 (`PySide6-Essentials`), QThread with signals. sqlite3 from phase 3 and PyQtGraph from phase 4. The live graphs are drawn with `QPainter`.
+- **Stack:** psutil, PySide6 (`PySide6-Essentials`), QThread with signals. sqlite3, and PyQtGraph from phase 4. The live graphs are drawn with `QPainter`.
+- **Storage:** `HistoryWriter` belongs to the sampling thread. `HistoryReader` is for the history thread of phase 4, and nothing in the app uses it yet. A gap is a distance between points of clearly more than twice the width of the series.
 - **Export:** draw the graph to a high-resolution `QImage`, then save it as JPEG or place it in a PDF with `QPdfWriter`. Drawing a graph straight into a PDF misplaces the legend and axes. Enlarge the legend, because it comes out too small.
 - **Packages:** exact versions in `requirements.txt` (to run) and `requirements-dev.txt` (to test and check). Add a package in the phase that first uses it.
 - **Tool settings:** `pyproject.toml`. Pyright and VS Code both read the strict mode from there.
