@@ -1,0 +1,62 @@
+---
+name: writing-code
+description: Rules for writing or changing code in the gui-resource-monitor project. Use whenever creating, editing, refactoring, or fixing Python code, Qt style sheets, SQL, scripts, or tool settings here, even if the user does not mention a skill.
+---
+
+# Writing code
+
+## Context
+
+Last checked: 2026-12-26.
+
+- **Project:** desktop app that shows live and past CPU, memory, disk, and network usage. Requirements are in `SPECIFICATIONS.md`.
+- **Phase:** planning. No application code exists yet.
+- **Python:** 3.14 in `.venv`. The code must also run on 3.13, so do not use features that only 3.14 has.
+- **Stack:** psutil, PySide6 (`PySide6-Essentials`), PyQtGraph, sqlite3, QThread with signals.
+- **Export:** draw the graph to a high-resolution `QImage`, then save it as JPEG or place it in a PDF with `QPdfWriter`. Drawing a graph straight into a PDF misplaces the legend and axes. Enlarge the legend, because it comes out too small.
+- **Tool settings:** `pyproject.toml`.
+- **Undecided:** folder structure, module names, and data flow. `requirements.txt` does not exist yet.
+
+## Rules
+
+1. Read the surrounding code and the relevant part of `SPECIFICATIONS.md` first.
+2. Write the simplest code that meets the requirement. Do not add options, layers, or packages that nothing uses yet.
+3. Follow PEP 8 (style), PEP 257 (docstrings), and PEP 484 (type hints). Lines hold at most 79 characters, comments and docstrings 72.
+4. Type every function signature. Use built-in generics and `X | None`.
+5. Use `pathlib` for paths, `logging` instead of `print` in the app, and named constants instead of unexplained numbers.
+6. Catch only the exceptions you can handle. Never hide an error silently.
+7. Pass SQL values as parameters, never through string formatting.
+
+### Threads and speed
+
+- Only the main thread may touch widgets. Workers send data to it through signals.
+- Do not block the main thread with sampling, database work, or sleeping.
+- An SQLite connection belongs to the thread that opened it.
+- Stop worker threads cleanly when the app closes.
+- Update existing curves with `setData`. Do not clear and redraw plots.
+- Put a limit on every in-memory history, for example `deque(maxlen=...)`.
+- Store timestamps in UTC and convert to local time only for display.
+
+### Characters
+
+Code files contain only characters that a standard keyboard can type (printable ASCII). Write any other character as an escape, and name it when the meaning is not obvious:
+
+```python
+DEGREE_SIGN = "\u00b0"
+UP_ARROW = "\N{UPWARDS ARROW}"
+```
+
+This includes comments and docstrings: use plain quotes, `-`, and `...`. For symbols in the interface, prefer an SVG icon to a character.
+
+## Checks
+
+Run these from the repository root and fix what they report:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check --fix .
+.\.venv\Scripts\python.exe .claude\skills\writing-code\scripts\check_ascii.py
+```
+
+Silence a rule only for a real reason, on that one line, with a comment that explains it.
+
+Then apply the `testing` skill to the behavior you changed and the `writing-documentation` skill to its docstrings. Finish with the steps in `.claude/skills/MAINTENANCE.md`.

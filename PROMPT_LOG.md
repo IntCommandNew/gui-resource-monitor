@@ -59,3 +59,248 @@ None.
 ### Summary
 
 - Committed `SPECIFICATIONS.md` and `PROMPT_LOG.md` (including this entry) to `main` and pushed to GitHub.
+
+## Prompt 4
+
+- **Sent:** 2026-12-26 14:34
+- **Execution time:** 31 s
+
+### Prompt
+
+> now we can start to plan the project. first, we need to chose what technologies and tools to use. we don't need anything to complex so that we don't waste time on more powerfull tools that provide features that we don't need since we could just used a more simpler approach. however, we should also chose something powefull enough so that we don't limit ourselves. what do you recommend?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Checked the installed Python version, tkinter, SQLite and packages.
+- Recommended a stack, pending the user's decision: Python 3.13, psutil, tkinter/ttk, matplotlib (with Pillow for JPEG), threading with a queue, sqlite3, pytest with pytest-cov, Ruff, and venv with pip.
+- Nothing was installed or committed.
+
+## Prompt 5
+
+- **Sent:** 2026-12-26 14:53
+- **Execution time:** 3 min 6 s
+
+### Prompt
+
+> I would like to go with the more modern look.
+
+### Attachments
+
+None.
+
+### Summary
+
+- The user chose the modern look: PySide6 with PyQtGraph replaces tkinter with matplotlib.
+- Final stack: Python 3.13, psutil, PySide6 (Essentials package), PyQtGraph, QThread with signals, sqlite3, pytest with pytest-qt and pytest-cov, Ruff, and venv with pip.
+- Tested the libraries together in a temporary environment outside the project: live drawing, a graph with a week of one-second samples, and JPEG and PDF export.
+- Drawing was fast enough. Drawing the graph straight into a PDF misplaced the legend and axes, so exports will use a high-resolution image of the graph placed in the PDF, which worked. The legend came out too small and needs to be enlarged in phase 5.
+- Nothing was added to the project besides this entry, and nothing was committed.
+
+## Prompt 6
+
+- **Sent:** 2026-12-26 15:00
+- **Execution time:** 21 s
+
+### Prompt
+
+> before that, I see there are some new python versions. should we update python first?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Checked the current Python releases (3.15.3, 3.14.11) against the installed 3.13.15, and confirmed that installable packages exist for the whole stack on both 3.14 and 3.15.
+- Recommended installing Python 3.14 alongside 3.13, pending the user's decision.
+- Nothing was installed or committed.
+
+## Prompt 7
+
+- **Sent:** 2026-12-26 15:02
+- **Execution time:** 2 min 42 s
+
+### Prompt
+
+> yes, install python 3.14 and create the virtual environment
+
+### Attachments
+
+None.
+
+### Summary
+
+- Installed Python 3.14.11 for the current user, alongside 3.13.15. The `python` command still runs 3.13; the `py` launcher now defaults to 3.14.
+- Created the virtual environment in `.venv` with Python 3.14 (Git ignores it) and installed PySide6-Essentials, PyQtGraph, psutil, pytest, pytest-qt, pytest-cov and Ruff in it.
+- Reran the drawing and export tests on Python 3.14: speeds were similar to 3.13 and the exports worked.
+- Nothing was committed.
+
+## Prompt 8
+
+- **Sent:** 2026-12-26 15:45
+- **Execution time:** 3 min 46 s
+
+### Prompt
+
+> now, I want to create some skills that you will use. the skills will be used implicitly when they are relevant without me having to specify that they shall be used. the skills will have a context section that will specify the current working context so that we avoid having to recontextualize at every usage. if something modifies the context, the skills need to be updated to keep them current and up to date. we will need skills for writing code, documents, and documentation (the code and documents need to be checked for formating and as such so that they follow standards and rules; in code files, were possible, non keyboard characters should be included via codes or similar and not by direct pasting of the charater), code review (after every phase we will do a code review), testing (we will not leave the test for the final phase -  we will start to write test from the first phase), UI/UX (use https://github.com/pbakaus/impeccable, https://github.com/VoltAgent/awesome-design-md, https://github.com/szilu/ux-designer-skill and any other popular public GitHub repo that contains information on how to and not to design a good UI/UX with generative AI tooling). keep a separate log file for logging the usage of skills and another one logging every change done to a skill.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Created six project skills in `.claude/skills`: `writing-code`, `writing-documents`, `writing-documentation`, `testing`, `reviewing-phase`, and `designing-ui`. Each has a Context section with the current state of the project.
+- Created `.claude/skills/MAINTENANCE.md`, which says when to update the skills and how to log their use and changes.
+- Read the three design repositories from the prompt and six other popular ones, and condensed the useful parts into `designing-ui` for a desktop app. The sources and licenses are listed in the skill. None of the repositories were installed.
+- Wrote `check_ascii.py`, which reports characters in code files that a keyboard cannot type.
+- Created `pyproject.toml` with the settings for Ruff and PyMarkdown, and installed PyMarkdown in `.venv`.
+- Started `SKILL_USAGE_LOG.md` and `SKILL_CHANGE_LOG.md`.
+- Added a missing blank line to `README.md`.
+- The running session did not recognize the new skills yet, so automatic use has not been tested.
+- Nothing was committed.
+
+## Prompt 9
+
+- **Sent:** 2026-12-26 15:55
+- **Execution time:** 9 s
+
+### Prompt
+
+> see is the skill are recognized now.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Confirmed that all six project skills are now recognized.
+- Loaded `writing-documents` to check that loading works, and used it for this entry.
+- Nothing was committed.
+
+## Prompt 10
+
+- **Sent:** 2026-12-26 16:13
+- **Execution time:** 1 min 7 s
+
+### Prompt
+
+> regarding the code review, the review must create a report that will be logged in a log file so that we can fix every finding before commiting the code. also, regarding the log files, since they go public, al secret or sensible data must be redacted so it doesn't get to GitHub.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Changed `reviewing-phase`: each review writes a report in the new `CODE_REVIEW_LOG.md`, and every finding, including minor ones, must be fixed before the commit. Only the user can accept a finding without a fix.
+- Added redaction rules to `writing-documents`. They cover all logs and documents, including quoted prompts.
+- Wrote `check_sensitive.py`, which finds likely secrets and personal data without printing them, and 20 tests for it.
+- Scanned the repository files and found nothing sensitive. Found a personal email address in the author details of an earlier commit, and reported it to the user.
+- Added `.gitignore` for temporary files.
+- Nothing was committed.
+
+## Prompt 11
+
+- **Sent:** 2026-12-26 16:18
+- **Execution time:** 27 s
+
+### Prompt
+
+> yes
+
+This answered the question whether to switch the project to the private GitHub email address, rewrite commit `773c2a8` with it, and force-push `main`.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Set the private GitHub address as the commit email for this repository only.
+- Rewrote commit `773c2a8` with that address and force-pushed `main`. The commit is now `df912f6`, with the same content, message, and date.
+- Nothing new was committed.
+
+## Prompt 12
+
+- **Sent:** 2026-12-26 16:23
+- **Execution time:** 10 s
+
+### Prompt
+
+> I see that my initial commit is marked as verified, but yours is not. why and how can we fix this?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Compared the two commits: the first was made on GitHub's website, which signs commits itself, and the second was made on this computer without a signature.
+- Recommended signing commits with an SSH key, pending the user's decision.
+- No settings were changed and nothing was committed.
+
+## Prompt 13
+
+- **Sent:** 2026-12-26 16:31
+- **Execution time:** 32 s
+
+### Prompt
+
+> nah, leave it as it is, for now. create a file that will log every major decision we took and we'll take and why we chose to do it that way.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Left commit signing as it is.
+- Created `DECISION_LOG.md` with the 14 major decisions so far, each with its reason and alternatives.
+- Updated `writing-documents` and `MAINTENANCE.md` so that future decisions are recorded in the same prompt.
+- Nothing was committed.
+
+## Prompt 14
+
+- **Sent:** 2026-12-26 16:40
+- **Execution time:** 42 s
+
+### Prompt
+
+> keyboard-only characters in code since I find it more elegant to not paste unicode characters from WEB since I don't have them on my keyboard and leaving commits unsigned since I didn't yet set this up on any other project and is not required. also, the @PROMPT_LOG.md file flags me a bunch of warnings regarding content not related to the logged prompt, like in the attached image. should we address this?
+
+### Attachments
+
+- A screenshot of `PROMPT_LOG.md` in VS Code. The heading "Prompt" under prompt 2 is underlined, with the markdownlint warning "MD024/no-duplicate-heading: Multiple headings with the same content".
+- A reference to `PROMPT_LOG.md`.
+
+### Summary
+
+- Added the user's reasons to decisions 11 and 14 in `DECISION_LOG.md`.
+- Created `.markdownlint.json`, so that the VS Code extension follows the same rules as the project's own check: repeated headings under different parents, long lines, and bare links are allowed.
+- Ran markdownlint on all documents: no issues are left, and no document had to be changed for it.
+- Nothing was committed.
+
+## Prompt 15
+
+- **Sent:** 2026-12-26 16:43
+- **Execution time:** 12 s
+
+### Prompt
+
+> yes
+
+This answered the question whether to commit and push all the work since prompt 4 to `main`.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Ran all checks on the documents and scripts, then committed the skills, logs, and tool settings to `main` and pushed them to GitHub.

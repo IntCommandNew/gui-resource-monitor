@@ -1,0 +1,23 @@
+# Settings for the development tools.
+
+[tool.ruff]
+line-length = 79
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "D", "ANN", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 72
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.pymarkdown]
+extensions.front-matter.enabled = true
+# Long lines are allowed: paragraphs are not wrapped by hand.
+plugins.md013.enabled = false
+# The logs repeat headings such as "Prompt" under different parents.
+plugins.md024.siblings_only = true
+# Prompts are logged word for word, including bare links.
+plugins.md034.enabled = false
