@@ -7,9 +7,9 @@ description: Code review checklist for the gui-resource-monitor project. Use at 
 
 ## Context
 
-Last checked: 2026-12-26.
+Last checked: 2026-12-27.
 
-- **Phase:** phases 1 (collection), 2 (live display), 3 (storage), and 4 (history) are built and reviewed. Phase 5 (export) is next.
+- **Phase:** phases 1 (collection), 2 (live display), 3 (storage), 4 (history), and 5 (export) are built and reviewed. Phase 6 (refinement) is next.
 - **Course rules:** each phase is a separate, clearly named commit that works. All requirements must be met and the code documented according to PEP specifications, or the project is not graded.
 - **Report:** `CODE_REVIEW_LOG.md` in the repository root. It is public on GitHub.
 - **Linux tests:** GitHub runs them after each push (`.github/workflows/tests.yml`). Check the result after pushing.

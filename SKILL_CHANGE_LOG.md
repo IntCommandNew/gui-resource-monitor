@@ -69,3 +69,10 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-26 22:37 | 36 | `reviewing-phase` | Updated the phase | Phase 4 was built |
 | 2026-12-26 23:28 | 37 | `designing-ui` | Added what the user prefers for unusable controls and the focus | Feedback of the user on phase 4 |
 | 2026-12-27 00:42 | 39 | `writing-code` | Added how to write defaults in `typings` | Pylance reported errors that Pyright does not |
+| 2026-12-27 00:50 | 40 | `testing` | Noted that the tests of phase 4 pass on Linux | First run on GitHub |
+| 2026-12-27 01:08 | 41 | `writing-code` | Updated the phase and how the export works | Phase 5 was built |
+| 2026-12-27 01:08 | 41 | `designing-ui` | Updated the phase, and replaced the undecided export with the decision | The user chose the design of the export |
+| 2026-12-27 01:08 | 41 | `testing` | Updated the phase, and added how to test the save dialog | Phase 5 was built |
+| 2026-12-27 01:08 | 41 | `writing-documentation` | Updated the phase | Phase 5 was built |
+| 2026-12-27 01:08 | 41 | `writing-documents` | Updated the phase | Phase 5 was built |
+| 2026-12-27 01:08 | 41 | `reviewing-phase` | Updated the phase | Phase 5 was built |

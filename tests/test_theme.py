@@ -8,6 +8,7 @@ from pytestqt.qtbot import QtBot
 from resource_monitor.ui.theme import (
     DARK,
     LIGHT,
+    PAPER,
     Theme,
     faded,
     make_font,
@@ -31,9 +32,9 @@ def contrast(first: QColor, second: QColor) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
-@pytest.mark.parametrize("theme", [DARK, LIGHT])
+@pytest.mark.parametrize("theme", [DARK, LIGHT, PAPER])
 class TestTheme:
-    """Tests for the two instances of `Theme`."""
+    """Tests for the instances of `Theme`."""
 
     @pytest.mark.parametrize("surface", ["background", "button"])
     @pytest.mark.parametrize("role", ["text", "muted", "key"])

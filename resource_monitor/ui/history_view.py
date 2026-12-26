@@ -103,7 +103,7 @@ def find_problem(interval: Interval, now: int) -> str:
 
 
 @dataclass(frozen=True, slots=True)
-class _Section:
+class Section:
     """What one graph of the history shows, and with which names."""
 
     metric: Metric
@@ -119,8 +119,8 @@ class _Section:
     note: str = ""
 
 
-_SECTIONS = (
-    _Section(
+SECTIONS = (
+    Section(
         Metric.CPU,
         "C",
         "CPU",
@@ -131,7 +131,7 @@ _SECTIONS = (
         format_percent,
         100,
     ),
-    _Section(
+    Section(
         Metric.MEMORY,
         "M",
         "Memory",
@@ -143,7 +143,7 @@ _SECTIONS = (
         100,
         "Graph: used",
     ),
-    _Section(
+    Section(
         Metric.DISK,
         "D",
         "Disk",
@@ -154,7 +154,7 @@ _SECTIONS = (
         format_rate,
         note="Up: read   Down: write",
     ),
-    _Section(
+    Section(
         Metric.NETWORK,
         "N",
         "Network",
@@ -349,6 +349,8 @@ class HistoryView(QWidget):
         self._chosen = Interval(end - PRESETS[0][2], end)
         self._visible = self._chosen
         self._awaited: Interval | None = None
+        # The last answer, with its interval.
+        self._shown: tuple[Interval, Series] | None = None
         self._is_empty = False
         self._is_slow = False
         self._explanation = ""
@@ -376,13 +378,36 @@ class HistoryView(QWidget):
         self._graphs: list[HistoryGraph] = []
         self._tables: list[StatisticsTable] = []
         self._panels: list[Panel] = []
-        for section in _SECTIONS:
+        for section in SECTIONS:
             layout.addWidget(self._make_panel(section), 1)
         # Keeps the controls at the top when all metrics are hidden.
         layout.addStretch()
         self._add_shortcuts()
         self._place_graphs()
         self._show_interval()
+
+    def visible_series(self) -> Series | None:
+        """Return what the graphs show in the visible interval.
+
+        The result is None while the interval has not been read.
+        """
+        if self._shown is None or self._shown[0] != self._visible:
+            return None
+        return self._shown[1]
+
+    def visible_interval(self) -> Interval:
+        """Return the interval that the graphs show."""
+        return self._visible
+
+    def visible_metrics(self) -> tuple[Metric, ...]:
+        """Return the metrics that are not hidden, from the top."""
+        return tuple(
+            section.metric
+            for section, button in zip(
+                SECTIONS, self._metric_buttons, strict=True
+            )
+            if button.isChecked()
+        )
 
     def refresh(self) -> None:
         """Read the history up to now.
@@ -439,6 +464,7 @@ class HistoryView(QWidget):
         """Show the answer to a request, unless it is outdated."""
         if not self._finish(interval):
             return
+        self._shown = (interval, series)
         self._is_empty = not series.points
         self._explanation = "Line: every sample"
         if series.width > SECOND:
@@ -454,6 +480,7 @@ class HistoryView(QWidget):
         """Say why a request failed, unless it is outdated."""
         if not self._finish(interval):
             return
+        self._shown = None
         self._is_empty = False
         self._explanation = ""
         for graph, table in zip(self._graphs, self._tables, strict=True):
@@ -536,7 +563,7 @@ class HistoryView(QWidget):
         row.setSpacing(_GAP)
         row.addWidget(make_label("Show", muted=True))
         self._metric_buttons: list[KeyButton] = []
-        for section in _SECTIONS:
+        for section in SECTIONS:
             button = KeyButton(section.key, section.title)
             button.setCheckable(True)
             button.setChecked(True)
@@ -548,7 +575,7 @@ class HistoryView(QWidget):
         row.addWidget(self._state)
         return row
 
-    def _make_panel(self, section: _Section) -> Panel:
+    def _make_panel(self, section: Section) -> Panel:
         """Return the graph and the statistics of a metric."""
         graph = HistoryGraph(
             section.metric,
@@ -588,7 +615,7 @@ class HistoryView(QWidget):
         buttons += [
             (section.key, button)
             for section, button in zip(
-                _SECTIONS, self._metric_buttons, strict=True
+                SECTIONS, self._metric_buttons, strict=True
             )
         ]
         for key, button in buttons:

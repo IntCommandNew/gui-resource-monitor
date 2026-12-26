@@ -1,6 +1,6 @@
 # Architecture plan
 
-**Status:** approved on 2026-12-26. Phases 1 to 4 are built.
+**Status:** approved on 2026-12-26. Phases 1 to 5 are built.
 
 This plan explains how the app will be built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
 
@@ -46,7 +46,7 @@ resource_monitor/
     history.py          recent samples in memory, with a size limit, and statistics
     workers.py          the two background threads
     storage.py          SQLite: write, read, summarize, delete old data
-    export.py           JPEG and PDF files
+    export.py           the exported page, and JPEG and PDF files
     ui/
         __init__.py
         theme.py        colors and font
@@ -151,6 +151,10 @@ The finished `storage.py` was measured with full tables, 30 days of samples and 
 - Old rows are deleted with every new sample, at most 1,000 at a time, so that no sample has to wait for a long deletion. The space is used again, but the file does not shrink.
 - An interval is returned as at most about 1,000 points. Each has the average, minimum, maximum, and number of values of every metric. Times without samples have no point.
 
+### Exported files
+
+`export.py` puts the graphs and statistics of the history on a page that is never shown, draws it as an image with 300 dots per inch, and saves the image as JPEG or as the page of a PDF. Live samples are turned into the same kind of series that the history uses, so both exports look the same. An export took between 0.2 and 0.8 s, during which the window waits. The files are about 0.3 MB (PDF) and 2 MB (JPEG) for a day with 1,000 points.
+
 ## Threads
 
 | Thread | Work | Rule |
@@ -171,7 +175,7 @@ The finished `storage.py` was measured with full tables, 30 days of samples and 
 - **A metric cannot be read:** its value is missing in that sample, and the others continue.
 - **The database cannot be opened or written:** live monitoring continues, and the window says that history is not being saved, and why. The app tries again with every sample. It never deletes or replaces a damaged file, because the user may want to repair it.
 - **The history cannot be read:** the history view says why, and choosing an interval tries again. A database that does not exist yet is shown as an empty history.
-- **An export fails:** the window says why, and the user can choose another place.
+- **An export fails:** the window says why, and the user can choose another place. A file that already exists is replaced only when the new one is complete.
 - Errors go to `resource_monitor.log`, next to the database. It is limited to 1 MB, plus one older file of the same size.
 
 ## Phases
@@ -187,7 +191,7 @@ Each phase ends with passing tests, a code review with every finding fixed, upda
 | 5. Export | `export`, and export buttons in both views | JPEG and PDF files with title, labels, units, legend, interval, and time | Files open, have the right content, and failures are reported |
 | 6. Refinement | Missing tests, speed and memory improvements, interface polish | The complete app | Full run of several hours, coverage, large database |
 
-The window replaced the loop in `__main__` from phase 1. The history and export graphs will be drawn with PyQtGraph lines, because the dots of the live graph are too coarse for zooming and printing.
+The window replaced the loop in `__main__` from phase 1. The history and export graphs are drawn with PyQtGraph lines, because the dots of the live graph are too coarse for zooming and printing.
 
 ## Scope
 

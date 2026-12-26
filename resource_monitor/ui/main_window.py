@@ -1,9 +1,20 @@
 """The main window, which holds the views and the controls."""
 
-from PySide6.QtCore import QByteArray, QSettings, Qt, QTimer, Signal
+import logging
+from pathlib import Path
+
+from PySide6.QtCore import (
+    QByteArray,
+    QSettings,
+    QStandardPaths,
+    Qt,
+    QTimer,
+    Signal,
+)
 from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
+    QFileDialog,
     QGridLayout,
     QHBoxLayout,
     QMainWindow,
@@ -14,11 +25,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from resource_monitor.export import (
+    Report,
+    export_report,
+    make_live_report,
+    suggest_name,
+)
 from resource_monitor.history import History
 from resource_monitor.sample import Details, Sample, TopPrograms
 from resource_monitor.storage import Interval, Series
 from resource_monitor.ui.formatting import format_time
-from resource_monitor.ui.history_view import HistoryView
+from resource_monitor.ui.history_view import HistoryView, current_time
 from resource_monitor.ui.live_view import LiveView
 from resource_monitor.ui.theme import DARK, LIGHT, make_font, make_palette
 from resource_monitor.ui.widgets import KeyButton, make_label
@@ -31,6 +48,12 @@ STALE_AFTER = 5000
 _THEME_KEY = "theme"
 _GEOMETRY_KEY = "geometry"
 _LINE_KEY = "line"
+_FOLDER_KEY = "export_folder"
+
+# File types of the save dialog, with the ending of their names.
+_FILE_TYPES = {"PDF (*.pdf)": "pdf", "JPEG (*.jpg *.jpeg)": "jpg"}
+# How long the window shows a message that is not about a failure.
+_MESSAGE_TIME = 10_000
 
 _LIVE_KEYS = "Left/Right  Move the line in the graphs     Ctrl+Q  Quit"
 _HISTORY_KEYS = (
@@ -38,13 +61,15 @@ _HISTORY_KEYS = (
     "   Ctrl+Q  Quit"
 )
 
+logger = logging.getLogger(__name__)
+
 
 class MainWindow(QMainWindow):
     """Shows live and past metrics, which others send to its slots.
 
     The window follows the system's light or dark theme until the user
-    chooses one. The theme, the window's size, and whether the graphs
-    show a line at the mouse are remembered.
+    chooses one. The theme, the window's size, whether the graphs show a
+    line at the mouse, and the folder of the last export are remembered.
 
     Signals:
         history_requested: The `Interval` that the history needs. The
@@ -66,6 +91,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self._settings = settings
         self._history = History()
+        # What the live page shows, which stays the same while paused.
+        self._shown: tuple[Sample, ...] = ()
         self._details: Details | None = None
         self._programs: TopPrograms | None = None
         self._has_programs = False
@@ -74,6 +101,9 @@ class MainWindow(QMainWindow):
         self._stale_timer = QTimer(self, singleShot=True, interval=stale_after)
         self._stale_timer.timeout.connect(self._mark_stale)
         self._stale_timer.start()
+        self._message_timer = QTimer(
+            self, singleShot=True, interval=_MESSAGE_TIME
+        )
 
         self.setWindowTitle(TITLE)
         self.setFont(make_font())
@@ -178,6 +208,38 @@ class MainWindow(QMainWindow):
             _LINE_KEY, "on" if self._line_enabled else "off"
         )
 
+    def ask_export(self) -> None:
+        """Let the user save the graphs of the open page as a file.
+
+        The file shows what the page shows now, also if new samples
+        arrive while the user chooses a place.
+        """
+        self._message_timer.stop()
+        self._message.hide()
+        report = self._make_report()
+        if isinstance(report, str):
+            self._show_message(report)
+            self._message_timer.start()
+            return
+
+        def use_ending(file_type: str) -> None:
+            """Complete names with the ending of the chosen type."""
+            dialog.setDefaultSuffix(_FILE_TYPES[file_type])
+
+        def export(path: str) -> None:
+            """Save the report in the chosen place."""
+            self._export(report, Path(path))
+
+        dialog = QFileDialog(self, "Export graphs", self._export_folder())
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setNameFilters(list(_FILE_TYPES))
+        use_ending(next(iter(_FILE_TYPES)))
+        dialog.filterSelected.connect(use_ending)
+        dialog.selectFile(suggest_name(report))
+        dialog.fileSelected.connect(export)
+        dialog.finished.connect(dialog.deleteLater)
+        dialog.open()
+
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
         """Remember the size and position of the window."""
         self._settings.setValue(_GEOMETRY_KEY, self.saveGeometry())
@@ -193,6 +255,8 @@ class MainWindow(QMainWindow):
         self._line_button.clicked.connect(self.toggle_line)
         self._theme_button = KeyButton("T", "Light theme", "Dark theme")
         self._theme_button.clicked.connect(self.toggle_theme)
+        self._export_button = KeyButton("E", "Export...")
+        self._export_button.clicked.connect(self.ask_export)
         self._pause_button = KeyButton("P", "Pause", "Resume")
         self._pause_button.clicked.connect(self.toggle_pause)
         header = QHBoxLayout()
@@ -205,14 +269,18 @@ class MainWindow(QMainWindow):
         header.addWidget(self._pause_button)
         header.addWidget(self._line_button)
         header.addWidget(self._theme_button)
+        header.addWidget(self._export_button)
 
         self._saving_problem = make_label(bold=True)
-        self._saving_problem.setWordWrap(True)
-        # Lets the user copy the path of the database.
-        self._saving_problem.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
-        self._saving_problem.hide()
+        self._message = make_label(bold=True)
+        for label in (self._saving_problem, self._message):
+            label.setWordWrap(True)
+            # Lets the user copy the path of the file.
+            label.setTextInteractionFlags(
+                Qt.TextInteractionFlag.TextSelectableByMouse
+            )
+            label.hide()
+        self._message_timer.timeout.connect(self._message.hide)
 
         self._view = LiveView()
         self._past = HistoryView()
@@ -228,6 +296,7 @@ class MainWindow(QMainWindow):
         layout.setSpacing(8)
         layout.addLayout(header)
         layout.addWidget(self._saving_problem)
+        layout.addWidget(self._message)
         layout.addWidget(self._pages, 1)
         layout.addWidget(self._keys)
         # Keeps everything in reach on small screens or with large text.
@@ -288,17 +357,71 @@ class MainWindow(QMainWindow):
             ("H", self.open_history),
             ("T", self.toggle_theme),
             ("L", self.toggle_line),
+            ("E", self.ask_export),
             ("Left", lambda: self._move_line(1)),
             ("Right", lambda: self._move_line(-1)),
             ("Ctrl+Q", self.close),
         ):
             QShortcut(QKeySequence(key), self).activated.connect(action)
 
+    def _make_report(self) -> Report | str:
+        """Return what the open page shows, or why it is nothing."""
+        if self._live_tab.isChecked():
+            if not self._shown:
+                return "There is nothing to export before the first sample."
+            return make_live_report(self._shown, current_time())
+        metrics = self._past.visible_metrics()
+        series = self._past.visible_series()
+        if not metrics:
+            return "There is nothing to export. Show at least one metric."
+        if series is None:
+            return "This interval has not been read yet. Try again later."
+        if not series.points:
+            return "There is nothing to export. The interval has no data."
+        return Report(
+            "Resource usage history",
+            self._past.visible_interval(),
+            series,
+            metrics,
+            current_time(),
+        )
+
+    def _export_folder(self) -> str:
+        """Return the folder of the last export, or the documents."""
+        folder = self._settings.value(_FOLDER_KEY)
+        if isinstance(folder, str) and Path(folder).is_dir():
+            return folder
+        return QStandardPaths.writableLocation(
+            QStandardPaths.StandardLocation.DocumentsLocation
+        )
+
+    def _export(self, report: Report, path: Path) -> None:
+        """Save a report, and say whether it worked."""
+        try:
+            export_report(report, path)
+        except (OSError, ValueError) as error:
+            logger.warning("Cannot export to %s: %s", path, error)
+            self._show_message(
+                f"The graphs could not be exported to {path}. {error}\n"
+                "If the file is open, close it. Then export again, or choose"
+                " another name or folder."
+            )
+            return
+        self._settings.setValue(_FOLDER_KEY, str(path.parent))
+        self._show_message(f"Exported to {path}")
+        self._message_timer.start()
+
+    def _show_message(self, text: str) -> None:
+        """Show a text below the header."""
+        self._message.setText(text)
+        self._message.show()
+
     def _show_samples(self) -> None:
         """Show the history, if there is any."""
         if self._details is None:
             return
         samples = self._history.samples()
+        self._shown = samples
         self._view.show_samples(samples, self._details)
         self._time.setText(format_time(samples[-1].timestamp))
 

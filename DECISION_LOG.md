@@ -291,3 +291,27 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** On the History page, the time next to the marking line is exactly that of the line. The values are those of the nearest point, which is marked with a dot.
 - **Why:** The user noticed that the time changed only some pixels after the mark on the axis, because it was the time of the last sample. The line in the graph is continuous, but the samples are not, and the dot shows this.
 - **Alternatives:** Letting the marking line jump from point to point, which moves unevenly under the mouse and still does not fit the marks, because samples are not taken at whole seconds. Calculating values between two points, which would show values that were never measured.
+
+## 37. Export the open page with one button in the header
+
+- **Date:** 2026-12-27 (prompt 41)
+- **Status:** Accepted
+- **Decision:** One Export button in the header saves the graphs of the page that is open. The save dialog offers PDF and JPEG.
+- **Why:** The user chose it after comparing sketches. The assistant recommended it because the button has the same place and key on both pages.
+- **Alternatives:** A button on each page, at a different place on each, or a button on each graph, which needs four files for a full report.
+
+## 38. Export one light page with all graphs
+
+- **Date:** 2026-12-27 (prompt 41)
+- **Status:** Accepted
+- **Decision:** A file has one landscape A4 page with all visible graphs on the same time axis, with their legends and statistics. It is always light, on white.
+- **Why:** The user chose both after comparing sketches. The assistant recommended them because one page shows what happened at the same time, JPEG has no pages, and light pages are readable on paper and save ink.
+- **Alternatives:** One page or JPEG file per graph, with more detail. The theme of the window, which would print dark pages.
+
+## 39. Build the exported page from the widgets of the history
+
+- **Date:** 2026-12-27 (prompt 41)
+- **Status:** Accepted
+- **Decision:** The page is made of the graphs and tables of the History page, is never shown, and is drawn as an image with 300 dots per inch. The PDF contains this image. Live samples are exported in the same way, with lines instead of dots.
+- **Why:** The file shows the same values and scales as the window without a second way to draw graphs. Tests before phase 1 had shown that graphs drawn straight into a PDF misplace the legend and the axes.
+- **Alternatives:** Drawing straight into the PDF, which would keep the text selectable. A separate drawing with another library, which would need another package.

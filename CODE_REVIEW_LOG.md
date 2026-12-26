@@ -62,7 +62,8 @@ One report for each code review. Every finding must be fixed, or accepted by the
 - **Prompt:** 36, 37, 38, 39
 - **Reviewed:** `history_view.py`, `history_graph.py`, the history thread in `workers.py`, the additions to `storage.py`, the tabs in `main_window.py`, `typings/`, `tests/`, and the documents
 - **Checks:** 391 tests pass with Python 3.14. They also pass with 3.13, in a new environment. Coverage is 99%; only the line that starts the app and one branch that cannot occur are left out. Pyright, Ruff, and the character check pass. Before prompt 37, the tests caught all 22 errors that were planted in copies of the code, two of them only since findings 4.7 and 4.8 were fixed. The real app, run with a temporary data folder and a database with a year of data, showed the history and closed in 54 ms while a year was being read. Screenshots were checked in both themes and at the normal and the minimum size
-- **Not checked:** Linux, because GitHub runs those tests only after a push. macOS, because no such computer was available. A clock change was not tried, because the time axis comes from PyQtGraph, whose code calculates the local time of each label separately. One existing test, about a locked database, failed once in an early run and in none of 75 repetitions under load; the reason is not known
+- **Checked after the commit (prompt 40):** on GitHub's Linux computers, 390 tests pass with Python 3.13 and 3.14. The one that needs Windows is skipped.
+- **Not checked:** macOS, because no such computer was available. A clock change was not tried, because the time axis comes from PyQtGraph, whose code calculates the local time of each label separately. One existing test, about a locked database, failed once in an early run and in none of 75 repetitions under load; the reason is not known
 - **Result:** Ready to commit
 
 | ID | Severity | Where | Finding | Status | Fix |
@@ -83,3 +84,18 @@ One report for each code review. Every finding must be fixed, or accepted by the
 | 4.14 | Minor | `widgets.py`, buttons | Found by the user: Enter did not click the selected button, only Space did | Fixed | Both do, with tests |
 | 4.15 | Minor | `history_view.py`, custom interval | Found by the user: the dialog offered an end that was a minute later than the one on the page, because it was rounded up | Fixed | Both show the same minute, and an unchanged field keeps its exact time, with tests |
 | 4.16 | Minor | `typings/pyqtgraph/__init__.pyi` | Found by the user: VS Code showed eight errors, because Pylance does not accept `= ...` as a default value. Pyright on the command line does | Fixed | The functions are described without defaults; VS Code shows no errors with the file open |
+
+## Review 5: phase 5, exporting graphs and reports
+
+- **Date:** 2026-12-27 01:08
+- **Prompt:** 41, 42
+- **Reviewed:** `export.py`, the export in `main_window.py`, the additions to `history_view.py`, `history_graph.py`, and `theme.py`, `tests/`, and the documents
+- **Checks:** 437 tests pass with Python 3.14 and 3.13. Coverage is 99%; only the line that starts the app and one branch that cannot occur are left out. Pyright, Ruff, and the character check pass. The tests caught 14 of 15 errors that were planted in copies of the code, and the last one does not change any result. The real app, run with a temporary data folder, exported both pages and closed normally. A file that another program had open was reported and stayed as it was. The save dialog of Windows was operated by a script for both file types. PDF and JPEG files with four graphs and with one were looked at, and memory did not grow over 45 exports
+- **Not checked:** Linux, because GitHub runs those tests only after a push. macOS, because no such computer was available. No page was printed on paper
+- **Result:** Ready to commit
+
+| ID | Severity | Where | Finding | Status | Fix |
+| --- | --- | --- | --- | --- | --- |
+| 5.1 | Minor | `main_window.py`, export | The reason why nothing can be exported stayed until the next export, also when it was no longer true | Fixed | It disappears after 10 seconds, with a test |
+| 5.2 | Minor | `main_window.py`, export | If the file was open in another program, the message said only "Access is denied" and to choose another name | Fixed | It also says to close the file, with a test |
+| 5.3 | Minor | `DESIGN.md`, layout | Found by the user: the sketch of the History page did not show the Export button, because it left out the header | Fixed | The sketch includes the header |

@@ -6,13 +6,13 @@ Python Project: Iacob David-Gabriel (3B4)
 
 ## Status
 
-The app shows the metrics live in a window, saves them in a database, and shows the past year in graphs that can be zoomed. Exporting follows in the next phase.
+The app shows the metrics live in a window, saves them in a database, shows the past year in graphs that can be zoomed, and exports these graphs. The last phase adds tests and refinement.
 
 - [x] Phase 1: resource data collection
 - [x] Phase 2: GUI design and real-time display
 - [x] Phase 3: data storage and historical logging
 - [x] Phase 4: historical data visualization
-- [ ] Phase 5: exporting graphs and reports
+- [x] Phase 5: exporting graphs and reports
 - [ ] Phase 6: testing, performance optimization, and refinement
 
 ## Technologies
@@ -22,7 +22,7 @@ The app shows the metrics live in a window, saves them in a database, and shows 
 | Language | Python 3.14 (3.13 also supported) |
 | System metrics | psutil |
 | Interface | PySide6 |
-| Graphs | Drawn with Qt (live) and PyQtGraph (history) |
+| Graphs | Drawn with Qt (live) and PyQtGraph (history and export) |
 | Storage | SQLite |
 | Tests | pytest, pytest-qt, pytest-cov |
 | Code and document checks | Ruff, Pyright, PyMarkdown |
@@ -42,6 +42,8 @@ The Live page shows the last five minutes of CPU, memory, disk, and network use,
 
 The History page shows the same metrics in any interval of the last year, with their average, lowest, and highest values. In long intervals, a line shows averages, and the paler area behind it reaches from the lowest to the highest values. In intervals of up to about 17 minutes, the line goes through every sample. The page says which of the two it shows. Turn the mouse wheel over a graph to zoom, and drag it to scroll. The page does not move on by itself: choose the interval again to see the newest samples.
 
+The Export button saves the graphs of the open page as a PDF or JPEG file: the last five minutes, or the visible interval of the history without the hidden metrics. The file has one A4 page with the interval, the creation time, and a legend and statistics for each graph. Names of programs are not in it.
+
 These keys work on both pages:
 
 | Key | Action |
@@ -51,6 +53,7 @@ These keys work on both pages:
 | T | Switch between the dark and light theme |
 | L | Turn the line that shows the values of one moment on or off |
 | Left, Right | Move that line, as pointing at a graph does |
+| E | Export the graphs of the open page |
 | Tab, then Enter or Space | Select a button, and click it |
 | Ctrl+Q | Quit |
 
@@ -65,7 +68,7 @@ These work on the History page:
 | 0 | Return to the chosen interval |
 | C, M, D, N | Show or hide CPU, memory, disk, or network |
 
-The theme, the line setting, and the window's size are saved in a settings file. On Windows, this is `%APPDATA%\Resource Monitor\window.ini`.
+The theme, the line setting, the window's size, and the folder of the last export are saved in a settings file. On Windows, this is `%APPDATA%\Resource Monitor\window.ini`.
 
 ## Saved data
 

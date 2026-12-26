@@ -6,15 +6,22 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QSettings, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QLabel,
+    QPushButton,
+)
 from pytestqt.qtbot import QtBot
 
-from resource_monitor.storage import Interval
+from resource_monitor.export import Report
+from resource_monitor.storage import Interval, Series
+from resource_monitor.ui import main_window
 from resource_monitor.ui.graph import DotGraph
 from resource_monitor.ui.history_graph import HistoryGraph
 from resource_monitor.ui.main_window import MainWindow
-from resource_monitor.ui.theme import DARK, LIGHT, theme_of
-from tests.samples import DETAILS, TOP, make_sample, texts
+from resource_monitor.ui.theme import DARK, LIGHT, Metric, theme_of
+from tests.samples import DETAILS, TOP, make_sample, make_series, texts
 
 type MakeWindow = Callable[[], MainWindow]
 
@@ -69,6 +76,52 @@ def saving_label(window: MainWindow) -> QLabel:
     """Return the label that says that history is not saved."""
     labels = window.findChildren(QLabel)
     return next(label for label in labels if "History" in label.text())
+
+
+def save_dialog(window: MainWindow) -> QFileDialog | None:
+    """Return the open dialog that asks for a file name, if any."""
+    dialogs = window.findChildren(QFileDialog)
+    return next((dialog for dialog in dialogs if dialog.isVisible()), None)
+
+
+def save_as(window: MainWindow, path: Path) -> None:
+    """Enter a file name in the open dialog, and confirm it."""
+    dialog = save_dialog(window)
+    assert dialog is not None
+    dialog.selectFile(str(path))
+    dialog.accept()
+
+
+def message(window: MainWindow, start: str) -> str:
+    """Return the visible message that starts like that, or ""."""
+    labels = window.findChildren(QLabel)
+    found = [
+        label.text()
+        for label in labels
+        if label.isVisible() and label.text().startswith(start)
+    ]
+    return "".join(found)
+
+
+@pytest.fixture
+def reports(monkeypatch: pytest.MonkeyPatch) -> list[Report]:
+    """Return the reports that are exported, instead of saving them."""
+    exported: list[Report] = []
+
+    def export(report: Report, path: Path) -> None:
+        exported.append(report)
+
+    monkeypatch.setattr(main_window, "export_report", export)
+    return exported
+
+
+def open_history(window: MainWindow, series: Series) -> Interval:
+    """Open the history, answer its request, and return the interval."""
+    requests: list[Interval] = []
+    window.history_requested.connect(requests.append)
+    window.open_history()
+    window.show_history(requests[-1], series)
+    return requests[-1]
 
 
 class TestMainWindow:
@@ -447,3 +500,208 @@ class TestMainWindow:
 
         assert len(before) == 1
         assert selected(window) == []
+
+
+class TestExport:
+    """Tests for exporting from `MainWindow`."""
+
+    @pytest.mark.parametrize(
+        ("name", "start"), [("a.pdf", b"%PDF"), ("a.jpg", b"\xff\xd8\xff")]
+    )
+    def test_given_live_page_when_exporting_then_saves_file(
+        self, window: MainWindow, tmp_path: Path, name: str, start: bytes
+    ) -> None:
+        """The file is saved, and the window says where it is."""
+        window.add_sample(make_sample(), DETAILS)
+        path = tmp_path / name
+
+        click(window, "Export...")
+        save_as(window, path)
+
+        assert path.read_bytes().startswith(start)
+        assert message(window, "Exported") == f"Exported to {path}"
+
+    def test_given_type_when_name_has_no_ending_then_adds_it(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        """The chosen type decides the ending."""
+        window.add_sample(make_sample(), DETAILS)
+        QTest.keyClick(window, Qt.Key.Key_E)
+        dialog = save_dialog(window)
+        assert dialog is not None
+
+        dialog.filterSelected.emit("JPEG (*.jpg *.jpeg)")
+        save_as(window, tmp_path / "graphs")
+
+        assert (tmp_path / "graphs.jpg").exists()
+
+    def test_given_pause_when_exporting_then_saves_what_is_visible(
+        self, window: MainWindow, reports: list[Report], tmp_path: Path
+    ) -> None:
+        """Samples that the window does not show are left out."""
+        window.add_sample(make_sample(0), DETAILS)
+        window.toggle_pause()
+        window.add_sample(make_sample(1), DETAILS)
+
+        window.ask_export()
+        save_as(window, tmp_path / "a.pdf")
+
+        assert reports[0].interval.end == make_sample(0).timestamp
+
+    def test_given_new_sample_when_choosing_place_then_is_left_out(
+        self, window: MainWindow, reports: list[Report], tmp_path: Path
+    ) -> None:
+        """The file shows the moment when the user pressed Export."""
+        window.add_sample(make_sample(0), DETAILS)
+
+        window.ask_export()
+        window.add_sample(make_sample(1), DETAILS)
+        save_as(window, tmp_path / "a.pdf")
+
+        assert reports[0].interval.end == make_sample(0).timestamp
+
+    def test_given_history_when_exporting_then_has_visible_metrics(
+        self, window: MainWindow, reports: list[Report], tmp_path: Path
+    ) -> None:
+        """The history exports its interval, without hidden metrics."""
+        series = make_series(10.0, 20.0)
+        interval = open_history(window, series)
+        click(window, "Memory")
+
+        window.ask_export()
+        save_as(window, tmp_path / "a.pdf")
+
+        assert reports[0].interval == interval
+        assert reports[0].series == series
+        assert reports[0].metrics == (
+            Metric.CPU,
+            Metric.DISK,
+            Metric.NETWORK,
+        )
+
+    def test_given_no_sample_when_exporting_then_explains(
+        self, window: MainWindow
+    ) -> None:
+        """An empty file would be useless."""
+        window.ask_export()
+
+        assert save_dialog(window) is None
+        assert "before the first sample" in message(window, "There is")
+
+    def test_given_empty_interval_when_exporting_then_explains(
+        self, window: MainWindow
+    ) -> None:
+        """An interval without data is not exported."""
+        open_history(window, make_series())
+
+        window.ask_export()
+
+        assert save_dialog(window) is None
+        assert "has no data" in message(window, "There is")
+
+    def test_given_hidden_metrics_when_exporting_then_explains(
+        self, window: MainWindow
+    ) -> None:
+        """At least one graph is needed."""
+        open_history(window, make_series(1.0))
+        _ = [click(window, n) for n in ("CPU", "Memory", "Disk", "Network")]
+
+        window.ask_export()
+
+        assert save_dialog(window) is None
+        assert "at least one metric" in message(window, "There is")
+
+    def test_given_unread_interval_when_exporting_then_explains(
+        self, window: MainWindow
+    ) -> None:
+        """Values of an earlier interval are never exported as new."""
+        open_history(window, make_series(1.0))
+        click(window, "Day")
+
+        window.ask_export()
+
+        assert save_dialog(window) is None
+        assert "not been read" in message(window, "This interval")
+
+    def test_given_failed_reading_when_exporting_then_explains(
+        self, window: MainWindow
+    ) -> None:
+        """After an error, the earlier values are gone."""
+        interval = open_history(window, make_series(1.0))
+        QTest.keyClick(window, Qt.Key.Key_Plus)
+        click(window, "Reset zoom")
+        window.show_history_problem(interval, "locked")
+
+        window.ask_export()
+
+        assert save_dialog(window) is None
+        assert "not been read" in message(window, "This interval")
+
+    @pytest.mark.parametrize("name", ["missing/a.pdf", "a.txt"])
+    def test_given_bad_name_when_exporting_then_explains(
+        self, window: MainWindow, tmp_path: Path, name: str
+    ) -> None:
+        """A failure is reported and does not close the window."""
+        window.add_sample(make_sample(), DETAILS)
+        window.ask_export()
+        dialog = save_dialog(window)
+        assert dialog is not None
+
+        dialog.fileSelected.emit(str(tmp_path / name))
+
+        shown = message(window, "The graphs could not be exported")
+        assert str(tmp_path / name) in shown
+        assert "If the file is open, close it." in shown
+
+    def test_given_message_when_time_passes_then_disappears(
+        self,
+        make_window: MakeWindow,
+        reports: list[Report],
+        monkeypatch: pytest.MonkeyPatch,
+        qtbot: QtBot,
+        tmp_path: Path,
+    ) -> None:
+        """Good news does not take up room forever."""
+        monkeypatch.setattr(main_window, "_MESSAGE_TIME", 50)
+        window = make_window()
+        window.add_sample(make_sample(), DETAILS)
+        window.ask_export()
+
+        save_as(window, tmp_path / "a.pdf")
+
+        qtbot.waitUntil(lambda: message(window, "Exported") == "")
+        assert len(reports) == 1
+
+    def test_given_hint_when_time_passes_then_disappears(
+        self,
+        make_window: MakeWindow,
+        monkeypatch: pytest.MonkeyPatch,
+        qtbot: QtBot,
+    ) -> None:
+        """The reason for not exporting is soon outdated."""
+        monkeypatch.setattr(main_window, "_MESSAGE_TIME", 50)
+        window = make_window()
+
+        window.ask_export()
+
+        assert message(window, "There is") != ""
+        qtbot.waitUntil(lambda: message(window, "There is") == "")
+
+    def test_given_export_when_opening_again_then_offers_same_folder(
+        self, make_window: MakeWindow, reports: list[Report], tmp_path: Path
+    ) -> None:
+        """The last folder is remembered for the next start."""
+        first = make_window()
+        first.add_sample(make_sample(), DETAILS)
+        first.ask_export()
+        save_as(first, tmp_path / "a.pdf")
+        first.close()
+
+        second = make_window()
+        second.add_sample(make_sample(), DETAILS)
+        second.ask_export()
+        dialog = save_dialog(second)
+
+        assert len(reports) == 1
+        assert dialog is not None
+        assert Path(dialog.directory().absolutePath()) == tmp_path

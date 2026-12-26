@@ -5,7 +5,7 @@ paint themselves find their colors with `theme_of`.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum, auto
 
 from PySide6.QtGui import QColor, QFont, QPalette
@@ -73,6 +73,9 @@ LIGHT = Theme(
     },
 )
 
+# Exported files have the same colors on white paper.
+PAPER = replace(LIGHT, background=QColor("#ffffff"))
+
 
 def make_palette(theme: Theme) -> QPalette:
     """Return a palette that gives standard widgets the theme's colors.
@@ -99,6 +102,8 @@ def make_palette(theme: Theme) -> QPalette:
 def theme_of(widget: QWidget) -> Theme:
     """Return the theme that the widget's palette belongs to."""
     background = widget.palette().color(QPalette.ColorRole.Window)
+    if background == PAPER.background:
+        return PAPER
     return LIGHT if background.lightness() > 127 else DARK
 
 

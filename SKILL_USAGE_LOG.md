@@ -85,3 +85,12 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-27 00:42 | 39 | `reviewing-phase` | Adding the problem to review 4 | One minor finding, fixed |
 | 2026-12-27 00:42 | 39 | `writing-documents` | A clearer sentence in `DESIGN.md`, and the logs | Format and sensitive data checks pass |
 | 2026-12-27 00:48 | 40 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
+| 2026-12-27 01:08 | 41 | `writing-code` | `export.py` and the export in the window | Ruff, Pyright, and the character check pass |
+| 2026-12-27 01:08 | 41 | `designing-ui` | Design of the export, agreed with the user, and checks of files and screenshots | `DESIGN.md` describes it |
+| 2026-12-27 01:08 | 41 | `writing-documentation` | Docstrings of the new code | Ruff's documentation rules pass |
+| 2026-12-27 01:08 | 41 | `testing` | Tests for the export | 437 tests pass, 99% coverage |
+| 2026-12-27 01:08 | 41 | `reviewing-phase` | Review 5 | Two minor findings, both fixed |
+| 2026-12-27 01:08 | 41 | `writing-documents` | README, `ARCHITECTURE.md`, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-27 01:38 | 42 | `reviewing-phase` | Adding the problem to review 5 | One minor finding, fixed |
+| 2026-12-27 01:38 | 42 | `writing-documents` | The sketch in `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-27 01:40 | 43 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |

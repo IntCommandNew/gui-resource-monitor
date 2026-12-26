@@ -168,6 +168,7 @@ class HistoryGraph(pg.PlotWidget):
         fields: Sequence[str],
         format_value: Callable[[float | None], str],
         limit: float | None = None,
+        line_scale: int = 1,
     ) -> None:
         """Create an empty graph.
 
@@ -178,6 +179,8 @@ class HistoryGraph(pg.PlotWidget):
             format_value: Turns a value into text for the cursor.
             limit: Top of the scale. If None, the values are rates and
                 the scale follows them.
+            line_scale: Makes the lines thicker, for an image with
+                more pixels than the screen.
         """
         # PyQtGraph changes its palette while it is being created.
         self._is_built = False
@@ -187,6 +190,7 @@ class HistoryGraph(pg.PlotWidget):
         self._fields = tuple(fields)
         self._format_value = format_value
         self._fixed_limit = limit
+        self._line_scale = line_scale
         self._limit = rate_limit(0) if limit is None else limit
         self._series = Series(SECOND, ())
         self._cursor: int | None = None
@@ -429,7 +433,8 @@ class HistoryGraph(pg.PlotWidget):
     def _line_width(self) -> int:
         """Return a smaller width if an area is behind the line."""
         is_alone = self._series.width == SECOND
-        return _LINE_WIDTH if is_alone else _LINE_WIDTH_ON_AREA
+        width = _LINE_WIDTH if is_alone else _LINE_WIDTH_ON_AREA
+        return width * self._line_scale
 
     def _show_scale(self) -> None:
         """Fit the vertical axis to the limit."""
@@ -475,4 +480,6 @@ class HistoryGraph(pg.PlotWidget):
         for ranges in self._ranges:
             # The outline keeps bars visible that are less than a pixel
             # wide.
-            ranges.setOpts(brush=quiet, pen=_make_pen(quiet, 1))
+            ranges.setOpts(
+                brush=quiet, pen=_make_pen(quiet, self._line_scale)
+            )

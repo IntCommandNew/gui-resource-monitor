@@ -810,3 +810,59 @@ None.
 
 - The answer to whether phase 4 should be committed and pushed.
 - Committed phase 4 to `main`, with the log updates left over from prompt 35, and pushed it to GitHub.
+
+## Prompt 41
+
+- **Sent:** 2026-12-27 00:54
+- **Execution time:** 14 min 44 s
+
+### Prompt
+
+> start phase 5
+
+### Attachments
+
+None.
+
+### Summary
+
+- Asked where the export starts, what a file contains, and which colors it has. The user chose one button in the header, one page with all graphs, and always light colors.
+- Built the export of the Live and the History page as PDF or JPEG, with title, interval, creation time, labels, legends, and statistics.
+- Reviewed the phase and fixed both findings. All 437 tests pass with Python 3.14 and 3.13.
+- Updated the skills, documents, and logs. Nothing was committed.
+
+## Prompt 42
+
+- **Sent:** 2026-12-27 01:37
+- **Execution time:** 0 min 15 s
+
+### Prompt
+
+> the export button is missing from the ASCII design of the history page.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Added the header, with the Export button, to the sketch of the History page in `DESIGN.md`. Before, the text only said that the header is the same.
+- Nothing was committed.
+
+## Prompt 43
+
+- **Sent:** 2026-12-27 01:40
+- **Execution time:** 0 min 9 s
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- The answer to whether phase 5 should be committed and pushed.
+- Committed phase 5 to `main`, with the log updates left over from prompt 40, and pushed it to GitHub.
