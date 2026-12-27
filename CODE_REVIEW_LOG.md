@@ -104,11 +104,14 @@ One report for each code review. Every finding must be fixed, or accepted by the
 ## Review 6: phase 6, testing, performance, and refinement
 
 - **Date:** 2026-12-27 12:13
-- **Prompt:** 44, 46, 47
+- **Prompt:** 44, 46, 47, 49, 50
 - **Reviewed:** the hourly summaries in `storage.py`, the narrow layout in `live_view.py` and `main_window.py`, the changes to `history_graph.py`, `formatting.py`, and `__init__.py`, `tests/`, and the documents. For the findings, the whole app was measured with a full database
 - **Checks:** 450 tests pass with Python 3.14 and 3.13. Coverage with 3.14 is 100% of lines and branches, without the line that starts the app, which `pyproject.toml` leaves out. Pyright, Ruff, and the character check pass. The tests caught all 16 errors that were planted in copies of the code. The real app ran 5 minutes with a full database at 25 times the normal speed, while a script changed pages, intervals, and themes. After 7,974 samples, as many as in 2.2 hours, it used between 102 and 106 MB of reserved memory, had no more handles than at the start, had logged no error, and closed in 0.7 s. Reading metrics, reading programs, saving, and drawing were also repeated alone, up to 154,000 times, and their memory did not grow at all. The test about a locked database, which failed once in phase 4, passed 80 times. Screenshots were checked at the normal, the smallest, and a tall narrow size
-- **Not checked:** a run of several hours at normal speed, which the plan asks for; the faster run replaces it only in part. Linux, because GitHub runs those tests only after a push. macOS, because no such computer was available
-- **Result:** Open. The user decided in prompt 47 to commit phase 6 now, and to fix findings 6.7 to 6.11 in a new session
+- **Checked after the commit (prompt 48):** on GitHub's Linux computers, 449 tests pass with Python 3.13 and 3.14. The one that needs Windows is skipped.
+- **Not checked:** a run of several hours at normal speed, which the plan asks for; the faster run replaces it only in part. macOS, because no such computer was available
+- **Checked after fixing 6.7 to 6.11 (prompt 49):** 469 tests pass with Python 3.14 and 3.13, with 100% coverage in 3.14. Pyright, Ruff, and the character check pass. The statistics of 4,000 random intervals were the same as those calculated directly from the samples. The tests caught 11 of 12 planted errors; a test was added for the last one, a gap in the image of a PDF. The two tests of the whole app passed 15 times in a row. The History page and the exported page were looked at, and a PDF was opened with the PDF reader of Windows. The changes have not run on Linux yet
+- **Checked after fixing 6.12 to 6.15 (prompt 50):** 477 tests pass with Python 3.14 and 3.13, with 100% coverage in 3.14, and all other checks pass. The window was looked at in both themes after changing its size, and PDF and JPEG files of both pages were looked at
+- **Result:** Ready to commit. In prompt 47, the user had decided to commit phase 6 first, and to fix findings 6.7 to 6.11 in a new session
 
 | ID | Severity | Where | Finding | Status | Fix |
 | --- | --- | --- | --- | --- | --- |
@@ -118,8 +121,12 @@ One report for each code review. Every finding must be fixed, or accepted by the
 | 6.4 | Minor | `history_graph.py`, `set_interval` | Every graph was painted twice for each step of scrolling | Fixed | Painted once, with a test; scrolling a month takes 67 instead of 75 ms |
 | 6.5 | Minor | `formatting.py`, `format_width` | Whole hours were shown with a useless decimal, such as "9.0 h" | Fixed | Shows "9 h", with a test |
 | 6.6 | Minor | `live_view.py`, `CoreGrid` | One branch could never occur, so coverage was not complete | Fixed | Simplified the code |
-| 6.7 | Major | `history_view.py`, `export.py` | Found by comparing with the course requirements: the used disk space is saved, but shown only on the Live page, not in the history or in exports | Open | |
-| 6.8 | Major | `storage.py`, `HistoryReader.read` | Statistics can include values from outside the interval: up to an hour for more than 60 days, and up to a minute for shorter ones read from the minutes. In a test, the highest value was 99% instead of 10% | Open | |
-| 6.9 | Minor | `tests/` | No test covers the whole way from reading metrics to saving and showing them | Open | |
-| 6.10 | Minor | `main_window.py`, export | The window does not react for about half a second during an export | Open | |
-| 6.11 | Minor | `tests/` | 12 helper functions inside tests have no docstring | Open | |
+| 6.7 | Major | `history_view.py`, `export.py` | Found by comparing with the course requirements: the used disk space is saved, but shown only on the Live page, not in the history or in exports | Fixed | The Disk table has a column for it on the History page and in exports, with tests |
+| 6.8 | Major | `storage.py`, `HistoryReader.read` | Statistics can include values from outside the interval: up to an hour for more than 60 days, and up to a minute for shorter ones read from the minutes. In a test, the highest value was 99% instead of 10% | Fixed | The incomplete minutes and hours at the limits are read from finer tables, with tests. A year still takes about 70 ms. Limits older than 30 days are exact to the minute, because the samples are deleted |
+| 6.9 | Minor | `tests/` | No test covers the whole way from reading metrics to saving and showing them | Fixed | `test_integration.py` runs the real app with its threads and a temporary database, also after a restart |
+| 6.10 | Minor | `main_window.py`, export | The window does not react for about half a second during an export | Fixed | A thread saves the file. The window still waits about 0.3 s while the page is drawn, which only the main thread can do, with tests |
+| 6.11 | Minor | `tests/` | 12 helper functions inside tests have no docstring | Fixed | All have one, checked with a script |
+| 6.12 | Minor | `live_view.py`, `_arrange` | Found by the user: after the window had been narrow, a gap stayed below Memory, Disk, and Network | Fixed | Empty rows no longer keep their share of the height, with a test |
+| 6.13 | Minor | `main_window.py`, header | Found by the user: the two tabs looked like buttons | Fixed | They are drawn as tabs, and Ctrl+Tab switches between them, with tests |
+| 6.14 | Minor | `export.py` | Found by the user: a PDF contained a picture of the graphs | Fixed | It contains lines and text, with a test |
+| 6.15 | Major | `export.py` | Found by the user: much of the Live page was missing in its export | Fixed | The file has all panels of the page, with tests |

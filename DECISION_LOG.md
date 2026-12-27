@@ -65,7 +65,7 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Date:** 2026-12-26 (prompts 1, 2)
 - **Status:** Accepted
 - **Decision:** Record each prompt, its time, and a summary in `PROMPT_LOG.md`, before any commit it leads to.
-- **Why:** The user wants every prompt to be on GitHub.
+- **Why:** The user wants every prompt to be on GitHub. In prompt 52, the user explained that the entire process is documented for transparency.
 - **Alternatives:** None were discussed.
 
 ## 9. Write our own project skills
@@ -311,7 +311,7 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 ## 39. Build the exported page from the widgets of the history
 
 - **Date:** 2026-12-27 (prompt 41)
-- **Status:** Accepted
+- **Status:** Replaced by decisions 45 and 46
 - **Decision:** The page is made of the graphs and tables of the History page, is never shown, and is drawn as an image with 300 dots per inch. The PDF contains this image. Live samples are exported in the same way, with lines instead of dots.
 - **Why:** The file shows the same values and scales as the window without a second way to draw graphs. Tests before phase 1 had shown that graphs drawn straight into a PDF misplace the legend and the axes.
 - **Alternatives:** Drawing straight into the PDF, which would keep the text selectable. A separate drawing with another library, which would need another package.
@@ -331,3 +331,51 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** If the graphs of memory, disk, and network do not fit next to each other, they are below each other. The smallest window is 760 pixels wide instead of 640.
 - **Why:** Below about 1,000 pixels, the page had to be scrolled sideways, and part of the header and the network graph were not visible. Scrolling down is easier, for example with the mouse wheel.
 - **Alternatives:** A smallest window of 1,000 pixels, which does not fit next to another window on many screens. Smaller graphs, which would cut the values.
+
+## 42. Read the limits of long intervals from finer tables
+
+- **Date:** 2026-12-27 (prompt 49)
+- **Status:** Accepted
+- **Decision:** The incomplete hours at both limits of an interval are read from the minutes, and the incomplete minutes from the samples. If a limit is older than 30 days, its whole minute counts.
+- **Why:** The course asks for accurate history in any interval, but the statistics could include values from up to an hour outside of it. Only a few rows more are read, so a year still takes about 70 ms.
+- **Alternatives:** Moving the shown interval to whole hours, which would change what the user chose. Keeping all samples for a year, which would need about 2.7 GB.
+
+## 43. Show the used disk space as a column of the statistics
+
+- **Date:** 2026-12-27 (prompt 49)
+- **Status:** Accepted
+- **Decision:** The Disk table of the History page and of exported files has a third column with the used space. The graph still shows reading and writing.
+- **Why:** The course asks for disk usage, which can mean space or activity. The space changes slowly, so its average, lowest, and highest values say enough. All tables have room for three columns, so the graphs keep the same width.
+- **Alternatives:** A fifth graph, which would make all graphs lower and show an almost flat line. A second axis in the Disk graph, which is hard to read.
+
+## 44. Save exported files in a thread of their own
+
+- **Date:** 2026-12-27 (prompt 49)
+- **Status:** Accepted, without the strips since decision 45
+- **Decision:** The main thread only draws the page. A thread then saves it, and adds the image to a PDF in strips. Closing the window waits for the file, and is canceled if the export fails.
+- **Why:** The window did not react for about half a second. Widgets must be drawn in the main thread, which takes about 0.2 s, but saving does not need it. In a test, Qt blocked all Python threads for about 0.25 s while it added the whole image to a PDF, and with strips but no pause, the window could still wait 0.45 s. With small strips and a pause of 5 ms after each, it waits at most about 0.15 s for the first file and usually 0.02 s for later ones. Saving a PDF takes 0.7 s instead of 0.3 s in return.
+- **Alternatives:** Saving the PDF in a thread without strips, which would block the window as before. A separate process, which starts slowly and needs more memory.
+
+## 45. Draw graphs and text straight into PDF files
+
+- **Date:** 2026-12-27 (prompt 50)
+- **Status:** Accepted. Replaces the image in decision 39, and the strips in decision 44
+- **Decision:** A PDF file contains the graphs as lines and areas, and the text as text. Exported pages use Consolas instead of Cascadia Mono. JPEG files are still made from an image.
+- **Why:** The user asked why the PDF contained a picture. The reason was a test before phase 1, in which a graph alone was misplaced. Drawing the whole page of widgets does not have this problem. The graphs are sharp at every size, the text can be selected, and saving takes milliseconds. In Cascadia Mono, which has one file for regular and bold, all text in the PDF became bold.
+- **Alternatives:** Keeping the image. Drawing only the text as text, over an image of the graphs.
+
+## 46. Export the whole Live page
+
+- **Date:** 2026-12-27 (prompt 50)
+- **Status:** Accepted. Replaces decision 39 for the Live page
+- **Decision:** A file of the Live page has the same panels as the window, with the current values, cores, sizes, top programs, and system. This includes the names of the programs, which were left out before.
+- **Why:** The user noticed that much of the page was missing in the file, only because it was built like the file of the History page. The names are written only when the user exports the page, and the README points them out. They are still not saved in the database.
+- **Alternatives:** Adding only the values without the programs, to keep their names private. Lines instead of dots for the graphs, which would need a second arrangement of the page.
+
+## 47. Make the pages look like tabs
+
+- **Date:** 2026-12-27 (prompt 50)
+- **Status:** Accepted
+- **Decision:** The open tab has a border and joins the page, and the other one is behind a line across the window. Ctrl+Tab opens the other page.
+- **Why:** The user found that two buttons do not feel like tabs. They looked the same as the buttons for actions next to them.
+- **Alternatives:** The tabs of Qt, which would have to be painted again to fit the look of a terminal.

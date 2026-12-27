@@ -4,7 +4,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QImage
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QHBoxLayout, QWidget
 from pytestqt.qtbot import QtBot
 
 from resource_monitor.ui.theme import DARK, Metric, faded, make_palette
@@ -13,6 +13,8 @@ from resource_monitor.ui.widgets import (
     KeyButton,
     Meter,
     Panel,
+    TabButton,
+    TabRow,
     make_label,
 )
 
@@ -287,3 +289,59 @@ class TestKeyButton:
         QTest.keyClick(button, key)
 
         assert len(received) == clicks
+
+
+def make_tabs(qtbot: QtBot) -> tuple[TabRow, TabButton, TabButton]:
+    """Return a row with an open tab, and one that is not open."""
+    row = prepare(TabRow(), qtbot)
+    tabs = TabButton("V", "Live"), TabButton("H", "History")
+    layout = QHBoxLayout(row)
+    layout.setContentsMargins(0, 0, 0, 0)
+    for tab in tabs:
+        layout.addWidget(tab)
+    tabs[0].setChecked(True)
+    row.adjustSize()
+    return row, *tabs
+
+
+class TestTabButton:
+    """Tests for `TabButton` and `TabRow`."""
+
+    def test_given_tabs_when_drawing_then_only_open_one_joins_page(
+        self, qtbot: QtBot
+    ) -> None:
+        """The line below the tabs is interrupted at the open one."""
+        row, first, second = make_tabs(qtbot)
+
+        image = row.grab().toImage()
+
+        bottom = image.height() - 1
+        colors = [
+            image.pixelColor(tab.geometry().center().x(), bottom)
+            for tab in (first, second)
+        ]
+        assert colors == [DARK.background, DARK.muted]
+
+    @pytest.mark.parametrize("is_open", [True, False])
+    def test_given_focus_when_drawing_then_shows_frame(
+        self, qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, is_open: bool
+    ) -> None:
+        """Keyboard users see which tab is selected."""
+        tab = prepare(TabButton("V", ""), qtbot)
+        tab.setChecked(is_open)
+        before = count_pixels(tab, DARK.text)
+
+        monkeypatch.setattr(tab, "hasFocus", lambda: True)
+
+        assert count_pixels(tab, DARK.text) > before + 200
+
+    def test_given_mouse_when_over_closed_tab_then_looks_different(
+        self, qtbot: QtBot
+    ) -> None:
+        """The tab shows that it can be clicked."""
+        tab = prepare(TabButton("V", "Live"), qtbot)
+        before = tab.grab().toImage()
+
+        tab.setAttribute(Qt.WidgetAttribute.WA_UnderMouse)
+
+        assert tab.grab().toImage() != before

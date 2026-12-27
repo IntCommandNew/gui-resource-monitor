@@ -17,6 +17,10 @@ FONT_FAMILIES = ("Cascadia Mono", "Consolas", "DejaVu Sans Mono")
 # larger when the user chooses larger text in the system settings.
 _FONT_SCALE = 13 / 12
 
+# Regular and bold text need separate font files in a PDF file. Cascadia
+# Mono has only one, so that all text there would be bold.
+PAPER_FONT_FAMILIES = ("Consolas", "Menlo", "DejaVu Sans Mono")
+
 
 class Metric(Enum):
     """The metrics that have their own color."""
@@ -113,6 +117,17 @@ def make_font() -> QFont:
     font.setStyleHint(QFont.StyleHint.Monospace)
     system_size = QApplication.font().pointSizeF()
     font.setPointSizeF(system_size * _FONT_SCALE)
+    return font
+
+
+def make_paper_font(pixels: int) -> QFont:
+    """Return the font of exported pages.
+
+    Its size does not depend on the text size of the system.
+    """
+    font = QFont(list(PAPER_FONT_FAMILIES))
+    font.setStyleHint(QFont.StyleHint.Monospace)
+    font.setPixelSize(pixels)
     return font
 
 

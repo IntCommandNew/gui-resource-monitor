@@ -352,8 +352,11 @@ class LiveView(QWidget):
             row, column = (index, 0) if narrow else (0, index)
             self._metric_grid.removeWidget(panel)
             self._metric_grid.addWidget(panel, row, column)
-            self._metric_grid.setRowStretch(row, 1)
-            # The first column is always used.
+            # The first row and column are always used. The others must
+            # not keep any room when they are empty.
+            self._metric_grid.setRowStretch(
+                index, 1 if narrow or not index else 0
+            )
             self._metric_grid.setColumnStretch(
                 index, 0 if narrow and index else 1
             )

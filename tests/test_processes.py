@@ -378,6 +378,7 @@ class TestReadProcesses:
         ]
 
         def process_iter(attrs: list[str]) -> list[SimpleNamespace]:
+            """Return the prepared processes."""
             return found
 
         monkeypatch.setattr(psutil, "process_iter", process_iter)

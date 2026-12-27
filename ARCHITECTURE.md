@@ -6,7 +6,7 @@ This plan explains how the app is built and what each phase adds. The requiremen
 
 ## Overview
 
-The app reads the system's metrics once per second in a background thread. Each reading, called a sample, goes to the live graphs and to a database. Every two seconds, the same thread also finds the programs that use the most CPU and memory. The history screen reads the database in a second background thread, so the window never waits for either.
+The app reads the system's metrics once per second in a background thread. Each reading, called a sample, goes to the live graphs and to a database. Every two seconds, the same thread also finds the programs that use the most CPU and memory. The history screen reads the database in a second background thread, so the window never waits for either. A third one saves exported files.
 
 ```mermaid
 flowchart LR
@@ -19,10 +19,13 @@ flowchart LR
     subgraph main thread
         live[live view]
         past[history view]
-        export
+        page[export: draw]
     end
     subgraph history thread
         storage_read[storage: read]
+    end
+    subgraph export thread
+        file[export: save]
     end
     collector -- sample and details --> live
     processes -- top programs --> live
@@ -30,8 +33,9 @@ flowchart LR
     db --> storage_read
     past -- interval --> storage_read
     storage_read -- series and statistics --> past
-    live --> export
-    past --> export
+    live --> page
+    past --> page
+    page -- image --> file
 ```
 
 ## Folder structure
@@ -44,7 +48,7 @@ resource_monitor/
     collector.py        reads psutil and returns samples and details
     processes.py        finds the programs that use the most CPU and memory
     history.py          recent samples in memory, with a size limit, and statistics
-    workers.py          the two background threads
+    workers.py          the background threads
     storage.py          SQLite: write, read, summarize, delete old data
     export.py           the exported page, and JPEG and PDF files
     ui/
@@ -57,7 +61,7 @@ resource_monitor/
         live_view.py    the page with the current values
         history_graph.py    a graph of past values, with zoom and scrolling
         history_view.py     the page with the past values
-tests/                  one test file per module
+tests/                  one test file per module, and one for the whole app
 typings/                types of the parts of PyQtGraph that are used
 requirements.txt        packages needed to run the app
 requirements-dev.txt    packages needed to test and check it
@@ -104,7 +108,7 @@ The five programs that use the most CPU and the five that use the most memory, u
 
 - Processes with the same name are added together and shown with their number, because one browser can run dozens of them.
 - CPU use is a share of the whole processor, so all programs together reach at most 100%. The system's idle process is left out.
-- Program names are not saved or exported, because they show what the user was doing.
+- Program names are not saved, because they show what the user was doing. They are in a file only when the user exports the Live page.
 
 The list works on every system, but it is read differently, because psutil is slow only on Windows:
 
@@ -139,6 +143,8 @@ The second and third tables exist for speed. In a test with 30 days of samples (
 
 Intervals of up to one day are therefore read from `samples`, those of up to 60 days from `minute_summaries`, which has 60 times fewer rows, and longer ones from `hour_summaries`. Keeping the minimum and maximum means that short peaks stay visible in long intervals. Short intervals from more than 30 days ago are also read from `minute_summaries`.
 
+An interval rarely begins and ends with a whole minute or hour. The incomplete hours at its limits are therefore read from the minutes, and the incomplete minutes from the samples, so that the statistics contain only values from inside the interval. Samples are deleted after 30 days, so if a limit is older, its whole minute counts.
+
 The finished `storage.py` was measured with full tables, 30 days of samples and one year of summaries, with all nine values:
 
 | What | Result |
@@ -147,7 +153,7 @@ The finished `storage.py` was measured with full tables, 30 days of samples and 
 | Saving one sample | 0.29 ms (median), 7 ms (slowest of 3,000) |
 | Reading 1 hour, 1 day, 1 week, 30 days | 26 ms, 238 ms, 83 ms, 243 ms |
 | Reading 60 days | 0.5 s |
-| Reading 1 year | 75 ms, and 2.7 s before phase 6 added the hours |
+| Reading 1 year | 70 ms, and 2.7 s before phase 6 added the hours |
 
 - Each sample is saved at once, together with the new summaries of its minute and hour, so a crash loses at most the last sample. A power failure can lose the last few.
 - Old rows are deleted with every new sample, at most 1,000 at a time, so that no sample has to wait for a long deletion. The space is used again, but the file does not shrink.
@@ -156,22 +162,28 @@ The finished `storage.py` was measured with full tables, 30 days of samples and 
 
 ### Exported files
 
-`export.py` puts the graphs and statistics of the history on a page that is never shown, draws it as an image with 300 dots per inch, and saves the image as JPEG or as the page of a PDF. Live samples are turned into the same kind of series that the history uses, so both exports look the same. An export took between 0.2 and 0.8 s, during which the window waits. The files are about 0.3 MB (PDF) and 2 MB (JPEG) for a day with 1,000 points.
+`export.py` puts a title and the content on a page that is never shown. For the Live page, the content is a second `LiveView` with the values that the window shows. For the History page, it is a graph and a table for each metric.
+
+- **PDF:** the page is drawn straight into the file, so the graphs are lines and areas, and the text can be selected. Such a file has 0.03 MB for the Live page, and 0.3 MB for a day of history with 1,000 points.
+- **JPEG:** the page is drawn as an image with 300 dots per inch. Such a file has 2 to 3 MB.
+
+Drawing takes 0.1 to 0.3 s in the main thread, because widgets cannot be used in another one. A thread of its own then saves the file. This takes about 0.2 s for JPEG, because the image has to be compressed, and a few milliseconds for PDF.
 
 ## Threads
 
 | Thread | Work | Rule |
 | --- | --- | --- |
-| Main | Window, graphs, export | Never reads metrics or the database |
+| Main | Window, graphs, drawing the exported page | Never reads metrics or the database |
 | Sampling | Reads metrics (about 15 ms) and saves them once per second, and reads the process list (about 7 ms) every two seconds | The only one that writes to the database |
 | History | Reads intervals and statistics | Opens the database as read-only |
+| Export | Saves one drawn page as a file, then ends | Runs only during an export, one at a time |
 
 - Threads exchange data only through Qt signals.
 - The sampling thread creates the collector itself, because psutil remembers earlier CPU times separately for each thread.
 - Each thread opens its own database connection. SQLite's write-ahead log lets one thread read while the other writes.
 - Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests. A new request also ends the reading of an older one.
 - Pausing the window only freezes what it shows. Sampling continues.
-- When the window closes, the sampling thread finishes its current step, and the history thread ends its reading. Both then stop.
+- When the window closes, the sampling thread finishes its current step, and the history thread ends its reading. Both then stop. If a file is still being exported, the window first waits for it.
 
 ## Speed and memory
 
@@ -194,7 +206,7 @@ Measured in phase 6 on the development computer, with a window of 1600 by 900 pi
 - **A metric cannot be read:** its value is missing in that sample, and the others continue.
 - **The database cannot be opened or written:** live monitoring continues, and the window says that history is not being saved, and why. The app tries again with every sample. It never deletes or replaces a damaged file, because the user may want to repair it.
 - **The history cannot be read:** the history view says why, and choosing an interval tries again. A database that does not exist yet is shown as an empty history.
-- **An export fails:** the window says why, and the user can choose another place. A file that already exists is replaced only when the new one is complete.
+- **An export fails:** the window says why, and the user can choose another place. A file that already exists is replaced only when the new one is complete. If the export fails while the window is being closed, the window stays open to say so.
 - Errors go to `resource_monitor.log`, next to the database. It is limited to 1 MB, plus one older file of the same size.
 
 ## Phases

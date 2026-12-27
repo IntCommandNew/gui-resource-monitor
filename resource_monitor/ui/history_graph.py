@@ -202,6 +202,8 @@ class HistoryGraph(pg.PlotWidget):
         self._plot = self.getPlotItem()
         self._box = self._plot.getViewBox()
         self._value_axis = self._plot.getAxis("left")
+        # Otherwise, the background would be an image in a PDF file.
+        self.setCacheMode(self.CacheModeFlag.CacheNone)
         self._plot.hideButtons()
         self._plot.setMenuEnabled(False)
         self._plot.setMouseEnabled(x=True, y=False)

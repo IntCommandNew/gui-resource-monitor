@@ -1,5 +1,7 @@
 """Tests for exporting graphs as files."""
 
+import re
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 
@@ -7,24 +9,27 @@ import pytest
 from PySide6.QtGui import QColor, QImage
 from pytestqt.qtbot import QtBot
 
-from resource_monitor import export
 from resource_monitor.export import (
     LegendMark,
+    LiveReport,
     Report,
     ReportPage,
     draw_report,
-    export_report,
     make_live_report,
+    save_page,
     suggest_name,
 )
+from resource_monitor.sample import Details, Sample
 from resource_monitor.storage import Interval, Series
 from resource_monitor.ui.formatting import format_interval
+from resource_monitor.ui.graph import DotGraph
 from resource_monitor.ui.history_graph import HistoryGraph
 from resource_monitor.ui.theme import LIGHT, PAPER, Metric, faded
 from resource_monitor.ui.widgets import Panel
 from tests.samples import (
+    DETAILS,
     START,
-    make_missing_sample,
+    TOP,
     make_sample,
     make_series,
     texts,
@@ -43,7 +48,28 @@ def make_report(
     return Report("Title", MINUTES, series, metrics, START)
 
 
-def make_page(qtbot: QtBot, report: Report) -> ReportPage:
+def export_report(report: Report | LiveReport, path: Path) -> None:
+    """Draw a report and save it, as the app does in two threads."""
+    save_page(draw_report(report, path), path)
+
+
+def make_live(
+    *samples: Sample, details: Details = DETAILS, programs: bool = True
+) -> LiveReport:
+    """Return a report of the Live page, created at the start."""
+    return make_live_report(
+        samples, details, TOP if programs else None, START
+    )
+
+
+def draw_image(report: Report | LiveReport) -> QImage:
+    """Return the page of a JPEG file."""
+    image = draw_report(report, Path("a.jpg"))
+    assert isinstance(image, QImage)
+    return image
+
+
+def make_page(qtbot: QtBot, report: Report | LiveReport) -> ReportPage:
     """Return the page of a report."""
     page = ReportPage(report)
     qtbot.addWidget(page)
@@ -58,8 +84,8 @@ def count_pixels(image: QImage, color: QColor) -> int:
 
 
 @pytest.mark.usefixtures("qapp")
-class TestExportReport:
-    """Tests for `export_report`."""
+class TestSavePage:
+    """Tests for `save_page`."""
 
     @pytest.mark.parametrize("name", ["a.jpg", "a.jpeg", "a.JPG"])
     def test_given_jpeg_name_when_exporting_then_is_printable_image(
@@ -89,6 +115,18 @@ class TestExportReport:
         assert b"/Count 1" in content
         assert b"/MediaBox [0 0 842" in content
 
+    @pytest.mark.parametrize("is_live", [True, False])
+    def test_given_pdf_name_when_exporting_then_has_no_images(
+        self, tmp_path: Path, is_live: bool
+    ) -> None:
+        """Graphs are lines, which stay sharp at every size."""
+        path = tmp_path / "a.pdf"
+        reports = {True: make_live(make_sample()), False: make_report()}
+
+        export_report(reports[is_live], path)
+
+        assert re.search(rb"/Subtype\s*/Image", path.read_bytes()) is None
+
     def test_given_other_name_when_exporting_then_is_refused(
         self, tmp_path: Path
     ) -> None:
@@ -108,19 +146,14 @@ class TestExportReport:
             export_report(make_report(), tmp_path / "missing" / "a.pdf")
 
     def test_given_no_image_when_exporting_then_keeps_existing_file(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self, tmp_path: Path
     ) -> None:
         """Without enough memory for the image, nothing is replaced."""
         path = tmp_path / "a.jpg"
         path.write_text("old", encoding="utf-8")
 
-        def draw_nothing(report: Report) -> QImage:
-            return QImage()
-
-        monkeypatch.setattr(export, "draw_report", draw_nothing)
-
         with pytest.raises(OSError, match=r"."):
-            export_report(make_report(), path)
+            save_page(QImage(), path)
 
         assert path.read_text(encoding="utf-8") == "old"
 
@@ -143,7 +176,7 @@ class TestDrawReport:
 
     def test_given_report_when_drawing_then_is_on_white_paper(self) -> None:
         """The background is white, whatever the window looks like."""
-        image = draw_report(make_report())
+        image = draw_image(make_report())
 
         assert image.pixelColor(0, 0) == PAPER.background
         assert image.pixelColor(3507, 2479) == PAPER.background
@@ -153,10 +186,10 @@ class TestDrawReport:
         self, metric: Metric
     ) -> None:
         """A line is thick enough for the resolution of the image."""
-        empty = draw_report(make_report(make_series(), (metric,)))
+        empty = draw_image(make_report(make_series(), (metric,)))
         color = LIGHT.metrics[metric]
 
-        image = draw_report(make_report(metrics=(metric,)))
+        image = draw_image(make_report(metrics=(metric,)))
 
         added = count_pixels(image, color) - count_pixels(empty, color)
         assert added > 3 * 1500
@@ -167,7 +200,7 @@ class TestDrawReport:
         series = make_series(*[40.0] * 75, width=4000, spread=20.0)
         color = faded(LIGHT.metrics[Metric.CPU], PAPER.background)
 
-        image = draw_report(make_report(series, metrics))
+        image = draw_image(make_report(series, metrics))
 
         assert count_pixels(image, color) > 500_000
 
@@ -197,6 +230,17 @@ class TestReportPage:
         } <= set(shown)
         assert "Lowest to highest" not in shown
 
+    def test_given_disk_when_creating_then_has_used_space(
+        self, qtbot: QtBot
+    ) -> None:
+        """The table has it, and the legend only what is drawn."""
+        report = make_report(metrics=(Metric.DISK,))
+
+        shown = texts(make_page(qtbot, report))
+
+        assert shown.count("Used") == 1
+        assert shown.count("40%") == 3
+
     def test_given_averages_when_creating_then_explains_areas(
         self, qtbot: QtBot
     ) -> None:
@@ -221,6 +265,47 @@ class TestReportPage:
         assert len(page.findChildren(LegendMark)) == 3
 
 
+    def test_given_live_report_when_creating_then_has_the_live_page(
+        self, qtbot: QtBot
+    ) -> None:
+        """Details, programs, and the system are in the file too."""
+        page = make_page(qtbot, make_live(make_sample(cpu=37.0)))
+
+        assert {
+            "Resource usage, last 5 minutes",
+            "Dots: highest value of each moment",
+            "37%",
+            "C1",
+            "app.exe",
+            "other.exe",
+            "Battery",
+            "plugged in",
+        } <= set(texts(page))
+        assert "8.0 GB of 16.0 GB" in [
+            panel.note() for panel in page.findChildren(Panel)
+        ]
+        assert len(page.findChildren(DotGraph)) == 4
+
+    def test_given_no_programs_when_creating_then_says_so(
+        self, qtbot: QtBot
+    ) -> None:
+        """An unknown list is not shown as an empty one."""
+        page = make_page(qtbot, make_live(make_sample(), programs=False))
+
+        assert texts(page).count("Not available") == 2
+
+    @pytest.mark.usefixtures("qapp")
+    def test_given_very_many_cores_when_drawing_then_all_fit(self) -> None:
+        """A page that is too long is made smaller, not cut."""
+        details = replace(DETAILS, core_percents=(50.0,) * 512)
+
+        image = draw_image(make_live(make_sample(), details=details))
+
+        edge = image.copy(0, 2460, 3508, 20)
+        assert (image.width(), image.height()) == (3508, 2480)
+        assert count_pixels(edge, PAPER.background) == 3508 * 20
+
+
 class TestMakeLiveReport:
     """Tests for `make_live_report`."""
 
@@ -228,44 +313,19 @@ class TestMakeLiveReport:
         self,
     ) -> None:
         """The interval ends at the newest sample."""
-        report = make_live_report([make_sample(0), make_sample(9)], START)
+        report = make_live(make_sample(0), make_sample(9))
 
         end = START + 9000
         assert report.interval == Interval(end - 300_000, end)
-        assert report.metrics == tuple(Metric)
-        assert report.series.summarize("cpu_percent").average == 12.0
-        assert report.series.summarize("cpu_percent").count == 2
+        assert report.samples == (make_sample(0), make_sample(9))
 
     def test_given_break_when_reporting_then_leaves_out_old_samples(
         self,
     ) -> None:
         """Statistics describe only the printed interval."""
-        samples = [make_sample(0, cpu=99.0), make_sample(301, cpu=5.0)]
+        report = make_live(make_sample(0), make_sample(301))
 
-        report = make_live_report(samples, START)
-
-        assert report.series.summarize("cpu_percent").maximum == 5.0
-
-    def test_given_changed_clock_when_reporting_then_times_are_sorted(
-        self,
-    ) -> None:
-        """Samples from before the change can be out of order."""
-        samples = [make_sample(5), make_sample(50), make_sample(4)]
-        samples.append(make_sample(6))
-
-        report = make_live_report(samples, START)
-
-        times = [point.timestamp - START for point in report.series.points]
-        assert times == [4000, 5000, 6000]
-
-    def test_given_missing_values_when_reporting_then_stay_missing(
-        self,
-    ) -> None:
-        """A value that could not be read does not become zero."""
-        report = make_live_report([make_missing_sample()], START)
-
-        summary = report.series.summarize("cpu_percent")
-        assert (summary.average, summary.count) == (None, 0)
+        assert report.samples == (make_sample(301),)
 
 
 class TestSuggestName:

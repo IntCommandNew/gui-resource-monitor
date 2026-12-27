@@ -83,3 +83,10 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-27 12:13 | 44 | `writing-documentation` | Updated the phase | Phase 6 was built |
 | 2026-12-27 12:13 | 44 | `writing-documents` | Updated the phase | Phase 6 was built |
 | 2026-12-27 12:13 | 44 | `reviewing-phase` | Updated the phase | Phase 6 was built |
+| 2026-12-27 13:21 | 48 | `testing` | Noted that the tests of phase 6 pass on Linux | First run on GitHub |
+| 2026-12-27 13:38 | 49 | `writing-code` | Described how the limits of intervals are read, and the export thread | Findings 6.8 and 6.10 |
+| 2026-12-27 13:38 | 49 | `testing` | Added the tests of the whole app, and waiting for exports | Findings 6.9 and 6.10 |
+| 2026-12-27 13:38 | 49 | `designing-ui` | Noted where the used disk space is shown | Finding 6.7 |
+| 2026-12-27 14:14 | 50 | `writing-code` | Described how files are drawn now | Decisions 45 and 46 |
+| 2026-12-27 14:14 | 50 | `designing-ui` | Described the tabs, and what an export contains | Decisions 45 to 47 |
+| 2026-12-27 14:14 | 50 | `testing` | Added how to look at a PDF, and what has not run on Linux | Prompt 50 |

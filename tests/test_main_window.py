@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPoint, QSettings, Qt
+from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -14,16 +15,25 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
-from resource_monitor.export import Report
+from resource_monitor.export import LiveReport, Report
 from resource_monitor.storage import Interval, Series
 from resource_monitor.ui import main_window
 from resource_monitor.ui.graph import DotGraph
 from resource_monitor.ui.history_graph import HistoryGraph
+from resource_monitor.ui.live_view import ProgramTable
 from resource_monitor.ui.main_window import MainWindow
 from resource_monitor.ui.theme import DARK, LIGHT, Metric, theme_of
-from tests.samples import DETAILS, TOP, make_sample, make_series, texts
+from tests.samples import (
+    DETAILS,
+    NO_DETAILS,
+    TOP,
+    make_sample,
+    make_series,
+    texts,
+)
 
 type MakeWindow = Callable[[], MainWindow]
+type Reports = list[Report | LiveReport]
 
 
 @pytest.fixture
@@ -38,6 +48,7 @@ def make_window(qtbot: QtBot, settings: QSettings) -> Iterator[MakeWindow]:
     """Return a function that opens a window with the same settings."""
 
     def make() -> MainWindow:
+        """Open a window, and wait until it is visible."""
         window = MainWindow(settings)
         qtbot.addWidget(window)
         with qtbot.waitExposed(window):
@@ -117,15 +128,24 @@ def message(window: MainWindow, start: str) -> str:
     return "".join(found)
 
 
+def wait_for_export(window: MainWindow, qtbot: QtBot) -> None:
+    """Wait until the running export has ended."""
+    qtbot.waitUntil(lambda: message(window, "Exporting to") == "")
+
+
 @pytest.fixture
-def reports(monkeypatch: pytest.MonkeyPatch) -> list[Report]:
-    """Return the reports that are exported, instead of saving them."""
-    exported: list[Report] = []
+def reports(monkeypatch: pytest.MonkeyPatch) -> Reports:
+    """Return the reports that are exported, with a tiny image each."""
+    exported: Reports = []
 
-    def export(report: Report, path: Path) -> None:
+    def draw(report: Report | LiveReport, path: Path) -> QImage:
+        """Remember the report instead of drawing it."""
         exported.append(report)
+        image = QImage(1, 1, QImage.Format.Format_RGB32)
+        image.fill(Qt.GlobalColor.white)
+        return image
 
-    monkeypatch.setattr(main_window, "export_report", export)
+    monkeypatch.setattr(main_window, "draw_report", draw)
     return exported
 
 
@@ -344,6 +364,36 @@ class TestMainWindow:
         assert wide.x() > panel_position(window, "Memory").x()
         assert narrow.x() == panel_position(window, "Memory").x()
 
+    def test_given_narrow_window_when_growing_then_leaves_no_gap(
+        self, window: MainWindow
+    ) -> None:
+        """The graphs reach down to the programs again."""
+        window.resize(window.minimumSize())
+        QApplication.processEvents()
+
+        window.resize(2000, 2000)
+        QApplication.processEvents()
+
+        upper = window.findChildren(DotGraph)[-1].parentWidget()
+        lower = window.findChildren(ProgramTable)[0].parentWidget()
+        assert upper is not None
+        assert lower is not None
+        bottom = upper.mapTo(window, QPoint(0, upper.height())).y()
+        assert lower.mapTo(window, QPoint(0, 0)).y() - bottom == 8
+
+    def test_given_page_when_pressing_ctrl_tab_then_opens_the_other(
+        self, window: MainWindow
+    ) -> None:
+        """The key that switches tabs in most programs works here."""
+        control = Qt.KeyboardModifier.ControlModifier
+
+        QTest.keyClick(window, Qt.Key.Key_Tab, control)
+        first = button(window, "History").isChecked()
+        QTest.keyClick(window, Qt.Key.Key_Tab, control)
+
+        assert first
+        assert button(window, "Live").isChecked()
+
     @pytest.mark.parametrize(
         ("key", "expected"),
         [(Qt.Key.Key_P, "Resume"), (Qt.Key.Key_Escape, "Pause")],
@@ -536,7 +586,12 @@ class TestExport:
         ("name", "start"), [("a.pdf", b"%PDF"), ("a.jpg", b"\xff\xd8\xff")]
     )
     def test_given_live_page_when_exporting_then_saves_file(
-        self, window: MainWindow, tmp_path: Path, name: str, start: bytes
+        self,
+        window: MainWindow,
+        qtbot: QtBot,
+        tmp_path: Path,
+        name: str,
+        start: bytes,
     ) -> None:
         """The file is saved, and the window says where it is."""
         window.add_sample(make_sample(), DETAILS)
@@ -544,12 +599,13 @@ class TestExport:
 
         click(window, "Export...")
         save_as(window, path)
+        wait_for_export(window, qtbot)
 
         assert path.read_bytes().startswith(start)
         assert message(window, "Exported") == f"Exported to {path}"
 
     def test_given_type_when_name_has_no_ending_then_adds_it(
-        self, window: MainWindow, tmp_path: Path
+        self, window: MainWindow, qtbot: QtBot, tmp_path: Path
     ) -> None:
         """The chosen type decides the ending."""
         window.add_sample(make_sample(), DETAILS)
@@ -559,24 +615,30 @@ class TestExport:
 
         dialog.filterSelected.emit("JPEG (*.jpg *.jpeg)")
         save_as(window, tmp_path / "graphs")
+        wait_for_export(window, qtbot)
 
         assert (tmp_path / "graphs.jpg").exists()
 
     def test_given_pause_when_exporting_then_saves_what_is_visible(
-        self, window: MainWindow, reports: list[Report], tmp_path: Path
+        self, window: MainWindow, reports: Reports, tmp_path: Path
     ) -> None:
         """Samples that the window does not show are left out."""
         window.add_sample(make_sample(0), DETAILS)
+        window.set_programs(TOP)
         window.toggle_pause()
-        window.add_sample(make_sample(1), DETAILS)
+        window.add_sample(make_sample(1), NO_DETAILS)
+        window.set_programs(None)
 
         window.ask_export()
         save_as(window, tmp_path / "a.pdf")
 
-        assert reports[0].interval.end == make_sample(0).timestamp
+        (report,) = reports
+        assert isinstance(report, LiveReport)
+        assert report.samples == (make_sample(0),)
+        assert (report.details, report.programs) == (DETAILS, TOP)
 
     def test_given_new_sample_when_choosing_place_then_is_left_out(
-        self, window: MainWindow, reports: list[Report], tmp_path: Path
+        self, window: MainWindow, reports: Reports, tmp_path: Path
     ) -> None:
         """The file shows the moment when the user pressed Export."""
         window.add_sample(make_sample(0), DETAILS)
@@ -588,7 +650,7 @@ class TestExport:
         assert reports[0].interval.end == make_sample(0).timestamp
 
     def test_given_history_when_exporting_then_has_visible_metrics(
-        self, window: MainWindow, reports: list[Report], tmp_path: Path
+        self, window: MainWindow, reports: Reports, tmp_path: Path
     ) -> None:
         """The history exports its interval, without hidden metrics."""
         series = make_series(10.0, 20.0)
@@ -598,9 +660,11 @@ class TestExport:
         window.ask_export()
         save_as(window, tmp_path / "a.pdf")
 
-        assert reports[0].interval == interval
-        assert reports[0].series == series
-        assert reports[0].metrics == (
+        (report,) = reports
+        assert isinstance(report, Report)
+        assert report.interval == interval
+        assert report.series == series
+        assert report.metrics == (
             Metric.CPU,
             Metric.DISK,
             Metric.NETWORK,
@@ -666,7 +730,7 @@ class TestExport:
 
     @pytest.mark.parametrize("name", ["missing/a.pdf", "a.txt"])
     def test_given_bad_name_when_exporting_then_explains(
-        self, window: MainWindow, tmp_path: Path, name: str
+        self, window: MainWindow, qtbot: QtBot, tmp_path: Path, name: str
     ) -> None:
         """A failure is reported and does not close the window."""
         window.add_sample(make_sample(), DETAILS)
@@ -675,6 +739,7 @@ class TestExport:
         assert dialog is not None
 
         dialog.fileSelected.emit(str(tmp_path / name))
+        wait_for_export(window, qtbot)
 
         shown = message(window, "The graphs could not be exported")
         assert str(tmp_path / name) in shown
@@ -683,7 +748,7 @@ class TestExport:
     def test_given_message_when_time_passes_then_disappears(
         self,
         make_window: MakeWindow,
-        reports: list[Report],
+        reports: Reports,
         monkeypatch: pytest.MonkeyPatch,
         qtbot: QtBot,
         tmp_path: Path,
@@ -696,6 +761,7 @@ class TestExport:
 
         save_as(window, tmp_path / "a.pdf")
 
+        qtbot.waitUntil(lambda: message(window, "Exported") != "")
         qtbot.waitUntil(lambda: message(window, "Exported") == "")
         assert len(reports) == 1
 
@@ -715,7 +781,7 @@ class TestExport:
         qtbot.waitUntil(lambda: message(window, "There is") == "")
 
     def test_given_export_when_opening_again_then_offers_same_folder(
-        self, make_window: MakeWindow, reports: list[Report], tmp_path: Path
+        self, make_window: MakeWindow, reports: Reports, tmp_path: Path
     ) -> None:
         """The last folder is remembered for the next start."""
         first = make_window()
@@ -732,3 +798,48 @@ class TestExport:
         assert len(reports) == 1
         assert dialog is not None
         assert Path(dialog.directory().absolutePath()) == tmp_path
+
+    def test_given_running_export_when_exporting_again_then_waits(
+        self, window: MainWindow, reports: Reports, tmp_path: Path
+    ) -> None:
+        """The window names the file, and saves one at a time."""
+        window.add_sample(make_sample(), DETAILS)
+        window.ask_export()
+        path = tmp_path / "a.pdf"
+        save_as(window, path)
+
+        window.ask_export()
+
+        assert message(window, "Exporting") == f"Exporting to {path}..."
+        assert len(window.findChildren(QFileDialog)) == 1
+
+    def test_given_running_export_when_closing_then_file_is_complete(
+        self, window: MainWindow, tmp_path: Path
+    ) -> None:
+        """Closing the window waits for the file."""
+        window.add_sample(make_sample(), DETAILS)
+        window.ask_export()
+        save_as(window, tmp_path / "a.pdf")
+
+        window.close()
+
+        content = (tmp_path / "a.pdf").read_bytes()
+        assert content.rstrip().endswith(b"%%EOF")
+        assert not window.isVisible()
+
+    def test_given_failing_export_when_closing_then_explains_first(
+        self, window: MainWindow, reports: Reports, tmp_path: Path
+    ) -> None:
+        """The user learns that there is no file, and can then close."""
+        window.add_sample(make_sample(), DETAILS)
+        window.ask_export()
+        dialog = save_dialog(window)
+        assert dialog is not None
+        dialog.fileSelected.emit(str(tmp_path / "missing" / "a.pdf"))
+
+        first = window.close()
+        shown = message(window, "The graphs could not be exported")
+        second = window.close()
+
+        assert (first, second) == (False, True)
+        assert shown != ""

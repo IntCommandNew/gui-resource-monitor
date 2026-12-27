@@ -1,4 +1,4 @@
-"""The background threads that save samples and read the history."""
+"""The background threads for samples, the history, and exports."""
 
 import logging
 import sqlite3
@@ -6,9 +6,11 @@ import time
 from pathlib import Path
 from threading import Condition, Event
 
-from PySide6.QtCore import QObject, QThread, Signal
+from PySide6.QtCore import QByteArray, QObject, QThread, Signal
+from PySide6.QtGui import QImage
 
 from resource_monitor.collector import Collector
+from resource_monitor.export import save_page
 from resource_monitor.processes import ProgramTracker
 from resource_monitor.sample import Sample
 from resource_monitor.storage import (
@@ -222,3 +224,40 @@ class HistoryThread(QThread):
             with self._changed:
                 self._reader = None
             reader.close()
+
+
+class ExportThread(QThread):
+    """Saves one drawn report as a file, then ends.
+
+    When it has finished, `problem` says why the file could not be
+    saved, or is None if everything worked. `path` is the file.
+    """
+
+    def __init__(
+        self,
+        page: QByteArray | QImage,
+        path: Path,
+        parent: QObject | None = None,
+    ) -> None:
+        """Prepare the thread. Call `start` to begin saving.
+
+        Args:
+            page: The result of `draw_report` for the same path.
+            path: The new file.
+            parent: The Qt object that owns the thread.
+        """
+        super().__init__(parent)
+        self._page = page
+        self.path = path
+        # Stays like this only after an unexpected error.
+        self.problem: str | None = "The export did not finish."
+
+    def run(self) -> None:
+        """Save the file. Runs in the new thread."""
+        try:
+            save_page(self._page, self.path)
+        except OSError as error:
+            self.problem = str(error)
+            logger.warning("Cannot export to %s: %s", self.path, error)
+        else:
+            self.problem = None

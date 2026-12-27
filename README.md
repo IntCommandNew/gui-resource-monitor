@@ -40,15 +40,16 @@ python -m resource_monitor
 
 The Live page shows the last five minutes of CPU, memory, disk, and network use, and the programs that use the most. The metrics are updated every second, and the programs every two seconds. Close the window to stop.
 
-The History page shows the same metrics in any interval of the last year, with their average, lowest, and highest values. In long intervals, a line shows averages, and the paler area behind it reaches from the lowest to the highest values. In intervals of up to about 17 minutes, the line goes through every sample. The page says which of the two it shows. Turn the mouse wheel over a graph to zoom, and drag it to scroll. The page does not move on by itself: choose the interval again to see the newest samples.
+The History page shows the same metrics in any interval of the last year, with their average, lowest, and highest values. The statistics of the disk include its used space. In long intervals, a line shows averages, and the paler area behind it reaches from the lowest to the highest values. In intervals of up to about 17 minutes, the line goes through every sample. The page says which of the two it shows. Turn the mouse wheel over a graph to zoom, and drag it to scroll. The page does not move on by itself: choose the interval again to see the newest samples.
 
-The Export button saves the graphs of the open page as a PDF or JPEG file: the last five minutes, or the visible interval of the history without the hidden metrics. The file has one A4 page with the interval, the creation time, and a legend and statistics for each graph. Names of programs are not in it.
+The Export button saves the open page as a PDF or JPEG file with one A4 page. For the Live page, it contains everything that the page shows, also the names of the top programs, so think of this before you share it. For the History page, it contains the visible interval, with a legend and statistics for each graph, and without the hidden metrics. In a PDF file, the graphs stay sharp at every size, and the text can be selected.
 
 These keys work on both pages:
 
 | Key | Action |
 | --- | --- |
 | V, H | Open the Live or the History page |
+| Ctrl+Tab | Open the other page |
 | P | Pause or resume (only Live) |
 | T | Switch between the dark and light theme |
 | L | Turn the line that shows the values of one moment on or off |
@@ -98,6 +99,23 @@ python -m pymarkdown scan -r --respect-gitignore .
 ```
 
 GitHub also runs the tests on Linux at every push, with Python 3.13 and 3.14, as set in [tests.yml](.github/workflows/tests.yml).
+
+## AI usage
+
+This project was built with Claude Code, an AI coding assistant from Anthropic, using the model Claude Opus 5.6.
+
+- **The assistant** wrote the code, the tests, and the documents, and reviewed the code after each phase.
+- **The author** set the goals and the rules for the work, chose between proposed designs, tried the app, and reported problems to fix.
+
+The author decided to document the entire process for transparency, so the work can be followed in the repository:
+
+- [PROMPT_LOG.md](PROMPT_LOG.md) has every prompt word for word, except for removed personal data, with a summary of what was done.
+- [DECISION_LOG.md](DECISION_LOG.md) has the major decisions, with the reasons and the alternatives.
+- [CODE_REVIEW_LOG.md](CODE_REVIEW_LOG.md) has the problems that were found, also those that the author found, and how they were fixed.
+- `.claude/skills` has the instructions that the assistant follows in this project.
+- Commits made with the assistant name it as co-author.
+
+The app itself does not use AI, and sends no data to any AI service.
 
 ## Documents
 

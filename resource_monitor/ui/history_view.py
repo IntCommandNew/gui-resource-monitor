@@ -103,20 +103,46 @@ def find_problem(interval: Interval, now: int) -> str:
 
 
 @dataclass(frozen=True, slots=True)
+class Column:
+    """A metric of the samples, with its name for the user."""
+
+    name: str
+    field: str
+    format_value: Callable[[float | None], str]
+
+
+@dataclass(frozen=True, slots=True)
 class Section:
-    """What one graph of the history shows, and with which names."""
+    """What one graph of the history and its statistics show.
+
+    The graph shows one or two columns with the same unit. The table
+    also shows the others.
+    """
 
     metric: Metric
     key: str
     title: str
     description: str
-    names: tuple[str, ...]
-    # The graph shows these fields. The table shows them all.
-    graph_fields: tuple[str, ...]
-    fields: tuple[str, ...]
-    format_value: Callable[[float | None], str]
+    graph_columns: tuple[Column, ...]
+    other_columns: tuple[Column, ...] = ()
     limit: float | None = None
     note: str = ""
+
+    @property
+    def columns(self) -> tuple[Column, ...]:
+        """All columns of the table."""
+        return self.graph_columns + self.other_columns
+
+    def make_graph(self, line_scale: int = 1) -> HistoryGraph:
+        """Return an empty graph for this section."""
+        return HistoryGraph(
+            self.metric,
+            self.description,
+            [column.field for column in self.graph_columns],
+            self.graph_columns[0].format_value,
+            self.limit,
+            line_scale,
+        )
 
 
 SECTIONS = (
@@ -125,33 +151,29 @@ SECTIONS = (
         "C",
         "CPU",
         "CPU load in the chosen interval",
-        ("Total",),
-        ("cpu_percent",),
-        ("cpu_percent",),
-        format_percent,
-        100,
+        (Column("Total", "cpu_percent", format_percent),),
+        limit=100,
     ),
     Section(
         Metric.MEMORY,
         "M",
         "Memory",
         "Memory use in the chosen interval",
-        ("Used", "Page file"),
-        ("memory_percent",),
-        ("memory_percent", "swap_percent"),
-        format_percent,
-        100,
-        "Graph: used",
+        (Column("Used", "memory_percent", format_percent),),
+        (Column("Page file", "swap_percent", format_percent),),
+        limit=100,
+        note="Graph: used",
     ),
     Section(
         Metric.DISK,
         "D",
         "Disk",
         "Disk activity in the chosen interval",
-        ("Read", "Write"),
-        ("disk_read_rate", "disk_write_rate"),
-        ("disk_read_rate", "disk_write_rate"),
-        format_rate,
+        (
+            Column("Read", "disk_read_rate", format_rate),
+            Column("Write", "disk_write_rate", format_rate),
+        ),
+        (Column("Used", "disk_percent", format_percent),),
         note="Up: read   Down: write",
     ),
     Section(
@@ -159,75 +181,66 @@ SECTIONS = (
         "N",
         "Network",
         "Network traffic in the chosen interval",
-        ("Received", "Sent"),
-        ("network_received_rate", "network_sent_rate"),
-        ("network_received_rate", "network_sent_rate"),
-        format_rate,
+        (
+            Column("Received", "network_received_rate", format_rate),
+            Column("Sent", "network_sent_rate", format_rate),
+        ),
         note="Up: received   Down: sent",
     ),
 )
+
+# Every table has room for this many columns, so that all graphs have
+# the same width.
+_TABLE_COLUMNS = max(len(section.columns) for section in SECTIONS)
 
 
 class StatisticsTable(QWidget):
     """Average, lowest, and highest values, with a column per metric."""
 
-    def __init__(
-        self,
-        names: Sequence[str],
-        fields: Sequence[str],
-        format_value: Callable[[float | None], str],
-    ) -> None:
-        """Create an empty table.
-
-        Args:
-            names: The titles of the columns.
-            fields: The name of each column's metric in the samples.
-            format_value: Turns a value into text.
-        """
+    def __init__(self, columns: Sequence[Column]) -> None:
+        """Create an empty table."""
         super().__init__()
-        self._fields = tuple(fields)
-        self._format_value = format_value
+        self._columns = tuple(columns)
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(_GAP)
         grid.setVerticalSpacing(0)
         for row, text in enumerate(("Average", "Lowest", "Highest"), 1):
             grid.addWidget(make_label(text, muted=True), row, 0)
-        self._columns: list[tuple[QLabel, QLabel, QLabel]] = []
-        for column in (1, 2):
-            # Every table has two columns, so that all graphs have the
-            # same width.
-            name = names[column - 1] if column <= len(names) else ""
+        self._labels: list[tuple[QLabel, QLabel, QLabel]] = []
+        names = [column.name for column in columns]
+        names += [""] * (_TABLE_COLUMNS - len(names))
+        for position, name in enumerate(names, 1):
             grid.addWidget(
                 make_label(name, bold=True, right=True, characters=10),
                 0,
-                column,
+                position,
             )
-        for column in range(1, len(names) + 1):
+        for position in range(1, len(columns) + 1):
             labels = (
                 make_label(bold=True, right=True),
                 make_label(right=True),
                 make_label(right=True),
             )
             for row, label in enumerate(labels, 1):
-                grid.addWidget(label, row, column)
-            self._columns.append(labels)
+                grid.addWidget(label, row, position)
+            self._labels.append(labels)
         grid.setRowStretch(4, 1)
 
     def set_series(self, series: Series) -> None:
         """Show the statistics of a series."""
-        for labels, field in zip(self._columns, self._fields, strict=True):
-            summary = series.summarize(field)
+        for labels, column in zip(self._labels, self._columns, strict=True):
+            summary = series.summarize(column.field)
             for label, value in zip(
                 labels,
                 (summary.average, summary.minimum, summary.maximum),
                 strict=True,
             ):
-                label.setText(self._format_value(value))
+                label.setText(column.format_value(value))
 
     def clear(self) -> None:
         """Remove the values, because they are of another interval."""
-        for labels in self._columns:
+        for labels in self._labels:
             for label in labels:
                 label.clear()
 
@@ -577,18 +590,10 @@ class HistoryView(QWidget):
 
     def _make_panel(self, section: Section) -> Panel:
         """Return the graph and the statistics of a metric."""
-        graph = HistoryGraph(
-            section.metric,
-            section.description,
-            section.graph_fields,
-            section.format_value,
-            section.limit,
-        )
+        graph = section.make_graph()
         graph.hovered.connect(self.set_cursor)
         graph.moved.connect(self._follow)
-        table = StatisticsTable(
-            section.names, section.fields, section.format_value
-        )
+        table = StatisticsTable(section.columns)
         panel = Panel(section.title, section.metric)
         panel.set_note(section.note)
         layout = QHBoxLayout(panel)

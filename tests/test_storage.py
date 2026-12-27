@@ -79,6 +79,7 @@ def interruptions(reader: HistoryReader) -> Generator[None]:
     done = threading.Event()
 
     def interrupt() -> None:
+        """Interrupt every millisecond until the end."""
         while not done.wait(0.001):
             reader.interrupt()
 
@@ -108,6 +109,7 @@ def save(path: Path) -> Save:
     """Return a function that opens the database and saves samples."""
 
     def save_all(samples: Iterable[Sample]) -> None:
+        """Save the samples, and close the database."""
         with closing(HistoryWriter(path)) as writer:
             for sample in samples:
                 writer.add(sample)
@@ -358,7 +360,7 @@ class TestHistoryReader:
         )
 
         series = reader.read(
-            SUMMARY_START + 1, SUMMARY_START + 2 * DAY, max_points=2
+            SUMMARY_START, SUMMARY_START + 2 * DAY, max_points=2
         )
 
         assert series.width == DAY
@@ -381,7 +383,7 @@ class TestHistoryReader:
             ]
         )
 
-        series = reader.read(HOUR_START + 1, HOUR_START + 61 * DAY)
+        series = reader.read(HOUR_START, HOUR_START + 61 * DAY)
 
         assert series.width == 2 * HOUR
         assert timestamps(series) == [
@@ -392,6 +394,108 @@ class TestHistoryReader:
             MetricSummary(35.0, 10.0, 80.0, 4),
             single(5.0),
         ]
+
+    def test_given_long_interval_when_reading_then_limits_are_exact(
+        self, save: Save, reader: HistoryReader
+    ) -> None:
+        """Values from the same minute, but outside, do not count."""
+        start = SUMMARY_START + 30 * SECOND
+        end = SUMMARY_START + 2 * DAY + 10 * SECOND
+        save(
+            [
+                at(start - 1, cpu=99.0),
+                at(start, cpu=10.0),
+                at(start + MINUTE, cpu=20.0),
+                at(end - 1, cpu=30.0),
+                at(end, cpu=95.0),
+            ]
+        )
+
+        series = reader.read(start, end)
+
+        assert series.summarize("cpu_percent") == MetricSummary(
+            20.0, 10.0, 30.0, 3
+        )
+        assert timestamps(series)[0] == SUMMARY_START
+
+    def test_given_very_long_interval_when_reading_then_limits_are_exact(
+        self, save: Save, reader: HistoryReader
+    ) -> None:
+        """Values from the same hour, but outside, do not count."""
+        start = HOUR_START + 30 * MINUTE
+        end = HOUR_START + 61 * DAY + 10 * MINUTE + 30 * SECOND
+        save(
+            [
+                at(HOUR_START, cpu=99.0),
+                at(HOUR_START + 40 * MINUTE, cpu=10.0),
+                at(HOUR_START + DAY, cpu=20.0),
+                at(end - 1, cpu=30.0),
+                at(end, cpu=95.0),
+                at(end + 40 * MINUTE, cpu=96.0),
+            ]
+        )
+
+        series = reader.read(start, end)
+
+        assert series.summarize("cpu_percent") == MetricSummary(
+            20.0, 10.0, 30.0, 3
+        )
+
+    def test_given_limit_and_hours_in_one_part_when_reading_then_joins(
+        self, save: Save, reader: HistoryReader
+    ) -> None:
+        """Values from two tables become one point."""
+        save(
+            [
+                at(HOUR_START + 40 * MINUTE, cpu=10.0),
+                at(HOUR_START + 41 * MINUTE, cpu=20.0),
+                at(HOUR_START + HOUR, cpu=60.0),
+            ]
+        )
+
+        series = reader.read(
+            HOUR_START + 30 * MINUTE, HOUR_START + 61 * DAY
+        )
+
+        assert timestamps(series) == [HOUR_START]
+        assert cpu_values(series) == [MetricSummary(30.0, 10.0, 60.0, 3)]
+
+    def test_given_deleted_samples_when_reading_then_only_end_is_exact(
+        self, save: Save, reader: HistoryReader
+    ) -> None:
+        """Without samples, the first minute can only be read whole."""
+        start = SUMMARY_START + 30 * SECOND
+        end = SUMMARY_START + 40 * DAY + 10 * SECOND
+        save([at(start - 1, cpu=10.0), at(end - 1, 20.0), at(end, 95.0)])
+
+        series = reader.read(start, end)
+
+        assert cpu_values(series) == [single(10.0), single(20.0)]
+
+    def test_given_old_interval_when_reading_then_whole_minutes_count(
+        self, save: Save, reader: HistoryReader
+    ) -> None:
+        """Nothing more exact than a minute is left after 30 days."""
+        save([at(SUMMARY_START), at(SUMMARY_START + 50 * SECOND)])
+        save([at(SUMMARY_START + 40 * DAY)])
+
+        series = reader.read(
+            SUMMARY_START + 20 * SECOND, SUMMARY_START + 30 * SECOND
+        )
+
+        assert cpu_values(series) == [MetricSummary(12.0, 12.0, 12.0, 2)]
+
+    @pytest.mark.parametrize("minute", [59, 0])
+    def test_given_limits_near_full_hour_when_reading_then_are_exact(
+        self, save: Save, reader: HistoryReader, minute: int
+    ) -> None:
+        """A limit can be in the minute next to a whole hour."""
+        end = HOUR_START + 61 * DAY + minute * MINUTE + 30 * SECOND
+        save([at(end - 1, cpu=10.0), at(end, cpu=95.0)])
+
+        series = reader.read(HOUR_START, end)
+
+        assert cpu_values(series) == [single(10.0)]
 
     def test_given_no_hours_when_reading_then_uses_minutes(
         self, save: Save, path: Path, reader: HistoryReader

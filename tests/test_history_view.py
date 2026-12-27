@@ -24,6 +24,7 @@ from resource_monitor.ui.history_view import (
     IntervalDialog,
     fit_interval,
 )
+from resource_monitor.ui.widgets import Panel
 from tests.samples import make_series, texts
 
 HOUR = 60 * MINUTE
@@ -179,6 +180,25 @@ class TestHistoryView:
         recorder.answer(make_series(20.0, 40.0, spread=5.0))
 
         assert {"30%", "15%", "45%"} <= set(texts(recorder.view))
+
+    def test_given_answer_when_it_arrives_then_shows_used_disk_space(
+        self, recorder: Recorder
+    ) -> None:
+        """The disk has its used space next to its activity."""
+        recorder.answer(make_series(20.0, 40.0, spread=5.0))
+
+        shown = texts(recorder.view.findChildren(Panel)[2])
+        assert "Used" in shown
+        assert {"30%", "15%", "45%"} <= set(shown)
+        assert {"30 B/s", "15 B/s", "45 B/s"} <= set(shown)
+
+    def test_given_different_tables_when_looking_then_graphs_are_equal(
+        self, recorder: Recorder
+    ) -> None:
+        """The same moment is at the same place in every graph."""
+        recorder.answer(make_series(20.0))
+
+        assert len({graph.width() for graph in recorder.graphs}) == 1
 
     def test_given_two_requests_when_old_answer_arrives_then_ignores_it(
         self, recorder: Recorder

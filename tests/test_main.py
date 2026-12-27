@@ -136,6 +136,7 @@ def thread(
     fake = FakeThread()
 
     def make_thread(database_path: Path) -> FakeThread:
+        """Remember the path, and return the fake thread."""
         fake.database_path = database_path
         return fake
 
@@ -159,6 +160,7 @@ def history_thread(
     fake = FakeHistoryThread()
 
     def make_thread(database_path: Path) -> FakeHistoryThread:
+        """Remember the path, and return the fake thread."""
         fake.database_path = database_path
         return fake
 
@@ -218,6 +220,7 @@ class TestMain:
         shown: list[str] = []
 
         def look_at_history() -> None:
+            """Remember what the history shows, then close."""
             find_window().open_history()
             shown.extend(texts(find_window()))
             close_window()

@@ -945,3 +945,115 @@ None.
 
 - Added the points from prompt 46 to review 6 as open findings, and to the handoff for the next session.
 - Committed phase 6 to `main`, with the log updates left over from prompt 43.
+
+## Prompt 48
+
+- **Sent:** 2026-12-27 13:20
+- **Execution time:** 1 min 29 s
+
+### Prompt
+
+> push it
+
+### Attachments
+
+None.
+
+### Summary
+
+- Pushed phase 6 to GitHub. The tests pass there on Linux with Python 3.13 and 3.14.
+- Added this result to review 6 and the `testing` skill. These updates are not committed yet.
+
+## Prompt 49
+
+- **Sent:** 2026-12-27 13:24
+- **Execution time:** about 16 min
+
+### Prompt
+
+> fix the points from the handoff
+
+### Attachments
+
+None.
+
+### Summary
+
+- Fixed findings 6.7 to 6.11 of review 6, which are in the handoff from prompt 48.
+- The History page and exported files show the used disk space.
+- Statistics contain only values from inside the interval. Limits older than 30 days are exact to the minute.
+- A thread saves exported files, and the window says so meanwhile. Closing the window waits for the file.
+- Added tests that run the whole app with its real threads, and the missing docstrings.
+- Recorded decisions 42 to 44. Not done: the run of several hours at normal speed. Nothing is committed yet.
+
+## Prompt 50
+
+- **Sent:** 2026-12-27 14:08
+- **Execution time:** about 9 min
+
+### Prompt
+
+> when I make the live window smaller in size, then I make it bigger, then I make it full screen, a space now exists between the bottom and the middle 3 windows. also, the switch from live to history and back feels a bit awkward since we just use 2 buttons and we don't convey the feeling of tabs. regarding the PDF exports, why do we use pictures and we don't integrate the graphs in the document? it also looks like the live page export is limited just so that is looks similar to the history one, but we have a bunch of information on the live page that we don't capture in the export.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Fixed the gap that stayed after the window had been narrow.
+- Live and History look like tabs, and Ctrl+Tab switches between them.
+- PDF files contain the graphs as lines and the text as text, instead of a picture.
+- The export of the Live page has everything that the page shows, including the names of the top programs.
+- Added these points to review 6, and recorded decisions 45 to 47. Nothing is committed yet.
+
+## Prompt 51
+
+- **Sent:** 2026-12-27 15:16
+- **Execution time:** about 1 min
+
+### Prompt
+
+> add an AI usage section to the @README.md
+
+### Attachments
+
+- `README.md`, mentioned in the prompt.
+
+### Summary
+
+- Added a section to the README that says which AI tool was used, what it did, what the author did, and where this can be followed.
+
+## Prompt 52
+
+- **Sent:** 2026-12-27 15:19
+- **Execution time:** about 1 min
+
+### Prompt
+
+> the use of AI is allowed. I decided to document the entire process for transparency. my lab assistant is already a collaborator on the project since when it was still private.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Added the reason for documenting the process to the README and to decision 8.
+
+## Prompt 53
+
+- **Sent:** 2026-12-27 15:23
+- **Execution time:** about 2 min
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- Committed the changes of prompts 48 to 53 to `main`, and pushed them to GitHub.

@@ -23,6 +23,9 @@ from resource_monitor.ui.theme import Metric, faded, theme_of
 _RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 _LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
+# How much higher the open tab is than the others.
+_TAB_EXTRA_HEIGHT = 4
+
 
 class RoomyLabel(QLabel):
     """A label with room for some characters, so that it is steady."""
@@ -270,18 +273,8 @@ class KeyButton(QPushButton):
             painter.fillRect(self.rect(), theme.text)
             painter.fillRect(self.rect().adjusted(1, 1, -1, -1), color)
 
+        self._draw_text(painter)
         cell = self.fontMetrics().horizontalAdvance("0")
-        box = self.rect().adjusted(2 * cell, 0, 0, 0)
-        text_color = theme.text if self.isEnabled() else theme.muted
-        font = self.font()
-        font.setBold(self.isChecked())
-        painter.setFont(font)
-        painter.setPen(text_color)
-        painter.drawText(
-            box.adjusted((len(self._key) + 1) * cell, 0, 0, 0),
-            _LEFT,
-            self.text(),
-        )
         if self.isChecked():
             painter.fillRect(
                 2 * cell,
@@ -290,7 +283,73 @@ class KeyButton(QPushButton):
                 2,
                 theme.text,
             )
+
+    def _draw_text(self, painter: QPainter) -> None:
+        """Draw the key and the text, which is bold when checked."""
+        theme = theme_of(self)
+        cell = self.fontMetrics().horizontalAdvance("0")
+        box = self.rect().adjusted(2 * cell, 0, 0, 0)
+        font = self.font()
+        font.setBold(self.isChecked())
+        painter.setFont(font)
+        painter.setPen(theme.text if self.isEnabled() else theme.muted)
+        painter.drawText(
+            box.adjusted((len(self._key) + 1) * cell, 0, 0, 0),
+            _LEFT,
+            self.text(),
+        )
         font.setBold(True)
         painter.setFont(font)
         painter.setPen(theme.key if self.isEnabled() else theme.muted)
         painter.drawText(box, _LEFT, self._key)
+
+
+class TabButton(KeyButton):
+    """The tab of a page, which stands on the line of a `TabRow`.
+
+    The open tab is checked. It has a border and no line below it, so
+    that it belongs to the page. The others are behind the line.
+    """
+
+    def __init__(self, key: str, text: str) -> None:
+        """Create the tab of a page that is not open."""
+        super().__init__(key, text)
+        self.setCheckable(True)
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt's name
+        """Return the size of a button with more room above the text."""
+        return super().sizeHint() + QSize(0, _TAB_EXTRA_HEIGHT)
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802
+        """Draw the tab for its current state."""
+        theme = theme_of(self)
+        painter = QPainter(self)
+        box = self.rect()
+        if self.isChecked():
+            # The border is what remains of a filled box.
+            painter.fillRect(box, theme.muted)
+            painter.fillRect(box.adjusted(1, 2, -1, 0), theme.background)
+        else:
+            behind = box.adjusted(0, _TAB_EXTRA_HEIGHT, 0, -1)
+            is_active = self.underMouse() or self.isDown()
+            painter.fillRect(
+                behind, theme.button_hover if is_active else theme.button
+            )
+        if self.hasFocus():
+            frame = box.adjusted(4, 6, -4, -4)
+            painter.fillRect(frame, theme.text)
+            painter.fillRect(
+                frame.adjusted(1, 1, -1, -1),
+                theme.background if self.isChecked() else theme.button,
+            )
+        self._draw_text(painter)
+
+
+class TabRow(QWidget):
+    """A row that ends with a line, on which tabs can stand."""
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802
+        """Draw the line, which the open tab covers."""
+        QPainter(self).fillRect(
+            0, self.height() - 1, self.width(), 1, theme_of(self).muted
+        )

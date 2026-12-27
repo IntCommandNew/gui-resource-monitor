@@ -1,4 +1,4 @@
-"""Tests for the sampling thread."""
+"""Tests for the background threads."""
 
 import logging
 import sqlite3
@@ -8,6 +8,7 @@ from pathlib import Path
 from threading import Event
 
 import pytest
+from PySide6.QtGui import QImage
 from pytestqt.qtbot import QtBot
 
 from resource_monitor import workers
@@ -18,7 +19,11 @@ from resource_monitor.storage import (
     Interval,
     Series,
 )
-from resource_monitor.workers import HistoryThread, SamplingThread
+from resource_monitor.workers import (
+    ExportThread,
+    HistoryThread,
+    SamplingThread,
+)
 from tests.samples import DETAILS, START, TOP, make_sample
 
 
@@ -125,6 +130,7 @@ class TestSamplingThread:
         received: list[object] = []
 
         def receive(sample: Sample, details: Details) -> None:
+            """Remember the values of one signal."""
             received.append((sample, details))
 
         thread = SamplingThread(database)
@@ -385,7 +391,62 @@ def use_slow_reader(
     reader = SlowReader()
 
     def open_reader(path: Path) -> SlowReader:
+        """Return the slow reader for any path."""
         return reader
 
     monkeypatch.setattr(workers, "HistoryReader", open_reader)
     return reader
+
+
+def make_image() -> QImage:
+    """Return a small black image."""
+    image = QImage(4, 4, QImage.Format.Format_RGB32)
+    image.fill(0)
+    return image
+
+
+class TestExportThread:
+    """Tests for `ExportThread`."""
+
+    def test_given_image_when_running_then_saves_file(
+        self, qtbot: QtBot, tmp_path: Path
+    ) -> None:
+        """The real thread saves the file, then ends."""
+        path = tmp_path / "a.jpg"
+        thread = ExportThread(make_image(), path)
+
+        with qtbot.waitSignal(thread.finished):
+            thread.start()
+
+        assert thread.wait(5000)
+        assert thread.problem is None
+        assert path.read_bytes().startswith(b"\xff\xd8\xff")
+
+    def test_given_missing_folder_when_running_then_keeps_reason(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """The failure is also in the log."""
+        path = tmp_path / "missing" / "a.jpg"
+        thread = ExportThread(make_image(), path)
+
+        thread.run()
+
+        assert thread.problem
+        assert thread.problem in caplog.text
+
+    def test_given_unexpected_error_when_running_then_has_problem(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An error that nobody foresaw never looks like success."""
+
+        def fail(page: QImage, path: Path) -> None:
+            """Fail in an unusual way."""
+            raise MemoryError
+
+        monkeypatch.setattr(workers, "save_page", fail)
+        thread = ExportThread(make_image(), tmp_path / "a.jpg")
+
+        with pytest.raises(MemoryError):
+            thread.run()
+
+        assert thread.problem == "The export did not finish."

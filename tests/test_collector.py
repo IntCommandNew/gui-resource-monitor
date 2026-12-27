@@ -98,6 +98,7 @@ def fail(error: Exception) -> Callable[..., None]:
     """Return a function that always raises the error."""
 
     def function(*args: object, **kwargs: object) -> None:
+        """Raise the error, whatever the arguments are."""
         raise error
 
     return function

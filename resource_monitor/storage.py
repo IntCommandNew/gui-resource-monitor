@@ -9,7 +9,9 @@ All timestamps are in milliseconds since 1970, in UTC. A failure raises
 """
 
 import sqlite3
+from collections.abc import Iterator
 from dataclasses import astuple, dataclass, fields
+from itertools import groupby
 from pathlib import Path
 
 from resource_monitor.sample import Sample
@@ -186,35 +188,53 @@ class HistoryReader:
     ) -> Series:
         """Return the metrics from the start until before the end.
 
-        Intervals of more than a day, or from before the oldest kept
-        samples, have a precision of one minute, and those of more than
-        60 days, one hour. If there is room for a point per second,
-        every sample has its own point.
+        Long intervals are read from summaries, and the incomplete
+        minutes and hours at both limits from the samples. For a limit
+        from before the oldest kept samples, the whole minute counts.
+        If there is room for a point per second, every sample has its
+        own point.
 
         Raises:
             ValueError: The interval is empty, or no points are allowed.
         """
         if start >= end or max_points < 1:
             raise ValueError("The interval must contain at least one point")
-        if self._has_samples(start, end):
-            query, step = _READ_SAMPLES, SECOND
+        oldest = self._oldest_sample()
+        if end - start <= LONGEST_FROM_SAMPLES and start >= oldest:
+            step = SECOND
         elif end - start > LONGEST_FROM_MINUTES and self._has_hours():
-            query, step = _READ_HOURS, HOUR
+            step = HOUR
         else:
-            query, step = _READ_MINUTES, MINUTE
-        if step > SECOND:
-            start -= start % step
+            step = MINUTE
+        origin = start if step == SECOND else start - start % step
         # Rounded up to whole steps, so that no part is without a value
         # only because of its limits.
-        steps = -(-(end - start) // (max_points * step))
+        steps = -(-(end - origin) // (max_points * step))
         width = steps * step
         # Samples are not taken at exact seconds, so groups of a second
         # would sometimes hold two samples and sometimes none.
         group = 1 if width == SECOND else width
-        rows = self._connection.execute(
-            query, {"start": start, "end": end, "group": group}
-        )
-        return Series(width, tuple(_make_point(row) for row in rows))
+        points = [
+            _make_point(row)
+            for part_step, part in _split(Interval(start, end), step, oldest)
+            for row in self._connection.execute(
+                _READ[part_step],
+                {
+                    "origin": origin,
+                    "start": part.start,
+                    "end": part.end,
+                    "group": group,
+                },
+            )
+        ]
+        if step > SECOND:
+            points = [
+                _join(list(same), step)
+                for _, same in groupby(
+                    points, lambda point: (point.timestamp - origin) // group
+                )
+            ]
+        return Series(width, tuple(points))
 
     def interrupt(self) -> None:
         """End a running `read`, which then raises `sqlite3.Error`.
@@ -228,14 +248,12 @@ class HistoryReader:
         """Close the database."""
         self._connection.close()
 
-    def _has_samples(self, start: int, end: int) -> bool:
-        """Return whether to read the samples and not the summaries."""
-        if end - start > LONGEST_FROM_SAMPLES:
-            return False
+    def _oldest_sample(self) -> int:
+        """Return the time since when all samples are still there."""
         (newest,) = self._connection.execute(
             "SELECT max(timestamp) FROM samples"
         ).fetchone()
-        return newest is None or start >= newest - SAMPLES_KEPT
+        return 0 if newest is None else newest - SAMPLES_KEPT
 
     def _has_hours(self) -> bool:
         """Return whether a writer has added the summaries of hours."""
@@ -245,6 +263,46 @@ class HistoryReader:
             ).fetchone()
             is not None
         )
+
+
+def _split(
+    interval: Interval, step: int, oldest_sample: int
+) -> Iterator[tuple[int, Interval]]:
+    """Yield the parts of an interval, and the step to read each with.
+
+    Whole hours or minutes are in the middle, and shorter steps at the
+    limits. A minute that began before the oldest sample stays whole.
+    """
+    start, end = interval.start, interval.end
+    if step == SECOND:
+        yield SECOND, interval
+        return
+    finer = MINUTE if step == HOUR else SECOND
+    first, last = start - start % step, end - end % step
+    if first < start and (finer == MINUTE or start >= oldest_sample):
+        first += step
+    if last < end and finer == SECOND and last < oldest_sample:
+        last += step
+    if first >= last:
+        # The interval contains no whole step.
+        yield from _split(interval, finer, oldest_sample)
+        return
+    if start < first:
+        yield from _split(Interval(start, first), finer, oldest_sample)
+    yield step, Interval(first, last)
+    if last < end:
+        yield from _split(Interval(last, end), finer, oldest_sample)
+
+
+def _join(points: list[Point], step: int) -> Point:
+    """Return one point for several, at the start of a step."""
+    timestamp = points[0].timestamp - points[0].timestamp % step
+    if len(points) == 1:
+        return Point(timestamp, points[0].metrics)
+    series = Series(step, tuple(points))
+    return Point(
+        timestamp, {name: series.summarize(name) for name in METRICS}
+    )
 
 
 def _make_point(row: tuple[int, *tuple[float | None, ...]]) -> Point:
@@ -332,12 +390,15 @@ _DELETE_OLD = """
 _DELETE_SAMPLES = _DELETE_OLD.format(table="samples")
 _DELETE_MINUTES = _DELETE_OLD.format(table="minute_summaries")
 _DELETE_HOURS = _DELETE_OLD.format(table="hour_summaries")
-_READ = """
+_READ_TABLE = """
     SELECT min(timestamp), {values}
     FROM {table} WHERE timestamp >= :start AND timestamp < :end
-    GROUP BY (timestamp - :start) / :group
+    GROUP BY (timestamp - :origin) / :group
     ORDER BY 1
 """
-_READ_SAMPLES = _READ.format(table="samples", values=_SUMMARIZE)
-_READ_MINUTES = _READ.format(table="minute_summaries", values=_COMBINE)
-_READ_HOURS = _READ.format(table="hour_summaries", values=_COMBINE)
+# The query for each length of the steps.
+_READ = {
+    SECOND: _READ_TABLE.format(table="samples", values=_SUMMARIZE),
+    MINUTE: _READ_TABLE.format(table="minute_summaries", values=_COMBINE),
+    HOUR: _READ_TABLE.format(table="hour_summaries", values=_COMBINE),
+}

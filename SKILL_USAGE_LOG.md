@@ -104,3 +104,19 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-27 12:49 | 46 | `reviewing-phase` | Comparing the app with the course requirements | Weak points reported to the user, nothing changed yet |
 | 2026-12-27 13:17 | 47 | `reviewing-phase` | Adding the points from prompt 46 to review 6 | Two major and three minor findings, open by decision of the user |
 | 2026-12-27 13:17 | 47 | `writing-documents` | Checks before the commit, and the log entries | Checks pass before the commit |
+| 2026-12-27 13:21 | 48 | `writing-documents` | The log entries after the push | Format and sensitive data checks pass |
+| 2026-12-27 13:38 | 49 | `writing-code` | Exact limits of intervals, used disk space, and the export thread | Ruff, Pyright, and the character check pass |
+| 2026-12-27 13:38 | 49 | `testing` | Tests for the fixes and for the whole app, planted errors, and measurements | 469 tests pass, 100% coverage |
+| 2026-12-27 13:38 | 49 | `designing-ui` | The new column, and the message during an export | Checked with screenshots, `DESIGN.md` updated |
+| 2026-12-27 13:38 | 49 | `writing-documentation` | Docstrings of the changed code and of 12 helpers in tests | Every function has one |
+| 2026-12-27 13:38 | 49 | `reviewing-phase` | Closing findings 6.7 to 6.11 in review 6 | No open findings |
+| 2026-12-27 13:38 | 49 | `writing-documents` | README, `ARCHITECTURE.md`, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-27 14:14 | 50 | `writing-code` | The gap, the tabs, and the new exports | Ruff, Pyright, and the character check pass |
+| 2026-12-27 14:14 | 50 | `designing-ui` | The tabs, and the exported Live page | Checked with screenshots and real files, `DESIGN.md` updated |
+| 2026-12-27 14:14 | 50 | `testing` | Tests for the changes | 477 tests pass, 100% coverage |
+| 2026-12-27 14:14 | 50 | `writing-documentation` | Docstrings of the changed code | Every function has one |
+| 2026-12-27 14:14 | 50 | `reviewing-phase` | Adding the four points of the user to review 6 | No open findings |
+| 2026-12-27 14:14 | 50 | `writing-documents` | README, `ARCHITECTURE.md`, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-27 15:17 | 51 | `writing-documents` | The section about AI in the README, and the log entry | Format and sensitive data checks pass |
+| 2026-12-27 15:20 | 52 | `writing-documents` | The reason for the logs in the README and in decision 8, and the log entry | Format and sensitive data checks pass |
+| 2026-12-27 15:23 | 53 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |

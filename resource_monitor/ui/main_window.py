@@ -1,6 +1,5 @@
 """The main window, which holds the views and the controls."""
 
-import logging
 from pathlib import Path
 
 from PySide6.QtCore import (
@@ -26,8 +25,9 @@ from PySide6.QtWidgets import (
 )
 
 from resource_monitor.export import (
+    LiveReport,
     Report,
-    export_report,
+    draw_report,
     make_live_report,
     suggest_name,
 )
@@ -38,7 +38,13 @@ from resource_monitor.ui.formatting import format_time
 from resource_monitor.ui.history_view import HistoryView, current_time
 from resource_monitor.ui.live_view import LiveView
 from resource_monitor.ui.theme import DARK, LIGHT, make_font, make_palette
-from resource_monitor.ui.widgets import KeyButton, make_label
+from resource_monitor.ui.widgets import (
+    KeyButton,
+    TabButton,
+    TabRow,
+    make_label,
+)
+from resource_monitor.workers import ExportThread
 
 TITLE = "Resource Monitor"
 
@@ -61,8 +67,6 @@ _HISTORY_KEYS = (
     "Left/Right  Move the line   +/-, wheel  Zoom   Drag  Scroll"
     "   Ctrl+Q  Quit"
 )
-
-logger = logging.getLogger(__name__)
 
 
 class MainWindow(QMainWindow):
@@ -94,6 +98,8 @@ class MainWindow(QMainWindow):
         self._history = History()
         # What the live page shows, which stays the same while paused.
         self._shown: tuple[Sample, ...] = ()
+        self._shown_details: Details | None = None
+        self._shown_programs: TopPrograms | None = None
         self._details: Details | None = None
         self._programs: TopPrograms | None = None
         self._has_programs = False
@@ -102,6 +108,8 @@ class MainWindow(QMainWindow):
         self._stale_timer = QTimer(self, singleShot=True, interval=stale_after)
         self._stale_timer.timeout.connect(self._mark_stale)
         self._stale_timer.start()
+        # The thread that is saving an export now, if any.
+        self._exporting: ExportThread | None = None
         self._message_timer = QTimer(
             self, singleShot=True, interval=_MESSAGE_TIME
         )
@@ -148,7 +156,7 @@ class MainWindow(QMainWindow):
         self._programs = top
         self._has_programs = True
         if not self._paused:
-            self._view.show_programs(top)
+            self._show_programs()
 
     def show_saving_problem(self, problem: str) -> None:
         """Say why history is not being saved, or hide the message.
@@ -178,6 +186,13 @@ class MainWindow(QMainWindow):
         self._open_page(self._past)
         self._past.refresh()
 
+    def switch_page(self) -> None:
+        """Open the page that is not open."""
+        if self._live_tab.isChecked():
+            self.open_history()
+        else:
+            self.open_live()
+
     def toggle_pause(self) -> None:
         """Freeze the values, or catch up with the newest ones.
 
@@ -188,7 +203,7 @@ class MainWindow(QMainWindow):
         if not self._paused:
             self._show_samples()
             if self._has_programs:
-                self._view.show_programs(self._programs)
+                self._show_programs()
         self._show_status()
 
     def toggle_theme(self) -> None:
@@ -214,8 +229,11 @@ class MainWindow(QMainWindow):
         """Let the user save the graphs of the open page as a file.
 
         The file shows what the page shows now, also if new samples
-        arrive while the user chooses a place.
+        arrive while the user chooses a place. While an export is being
+        saved, which the window says, this does nothing.
         """
+        if self._exporting is not None:
+            return
         self._message_timer.stop()
         self._message.hide()
         report = self._make_report()
@@ -243,7 +261,15 @@ class MainWindow(QMainWindow):
         dialog.open()
 
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
-        """Remember the size and position of the window."""
+        """Finish an export, and remember the window's geometry.
+
+        If the export fails, the window stays open to say so.
+        """
+        if self._exporting is not None:
+            self._exporting.wait()
+            if not self._finish_export():
+                event.ignore()
+                return
         self._settings.setValue(_GEOMETRY_KEY, self.saveGeometry())
         super().closeEvent(event)
 
@@ -257,9 +283,9 @@ class MainWindow(QMainWindow):
 
     def _build(self) -> None:
         """Create the header, the two pages, and the key bar."""
-        self._live_tab = KeyButton("V", "Live")
+        self._live_tab = TabButton("V", "Live")
         self._live_tab.clicked.connect(self.open_live)
-        self._history_tab = KeyButton("H", "History")
+        self._history_tab = TabButton("H", "History")
         self._history_tab.clicked.connect(self.open_history)
         self._line_button = KeyButton("L", "Hide line", "Show line")
         self._line_button.clicked.connect(self.toggle_line)
@@ -269,17 +295,21 @@ class MainWindow(QMainWindow):
         self._export_button.clicked.connect(self.ask_export)
         self._pause_button = KeyButton("P", "Pause", "Resume")
         self._pause_button.clicked.connect(self.toggle_pause)
-        header = QHBoxLayout()
+        row = TabRow()
+        header = QHBoxLayout(row)
+        header.setContentsMargins(0, 0, 0, 0)
         header.setSpacing(8)
+        tabs = QHBoxLayout()
+        tabs.setSpacing(2)
         for tab in (self._live_tab, self._history_tab):
-            tab.setCheckable(True)
-            header.addWidget(tab)
+            tabs.addWidget(tab, 0, Qt.AlignmentFlag.AlignBottom)
+        header.addLayout(tabs)
         header.addStretch()
         # First, so that the others stay in place when it is hidden.
-        header.addWidget(self._pause_button)
-        header.addWidget(self._line_button)
-        header.addWidget(self._theme_button)
-        header.addWidget(self._export_button)
+        header.addWidget(self._pause_button, 0, Qt.AlignmentFlag.AlignTop)
+        header.addWidget(self._line_button, 0, Qt.AlignmentFlag.AlignTop)
+        header.addWidget(self._theme_button, 0, Qt.AlignmentFlag.AlignTop)
+        header.addWidget(self._export_button, 0, Qt.AlignmentFlag.AlignTop)
 
         self._saving_problem = make_label(bold=True)
         self._message = make_label(bold=True)
@@ -304,7 +334,7 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(content)
         layout.setContentsMargins(_MARGIN, 8, _MARGIN, 8)
         layout.setSpacing(8)
-        layout.addLayout(header)
+        layout.addWidget(row)
         layout.addWidget(self._saving_problem)
         layout.addWidget(self._message)
         layout.addWidget(self._pages, 1)
@@ -365,6 +395,7 @@ class MainWindow(QMainWindow):
         for key, action in (
             ("V", self.open_live),
             ("H", self.open_history),
+            ("Ctrl+Tab", self.switch_page),
             ("T", self.toggle_theme),
             ("L", self.toggle_line),
             ("E", self.ask_export),
@@ -374,12 +405,17 @@ class MainWindow(QMainWindow):
         ):
             QShortcut(QKeySequence(key), self).activated.connect(action)
 
-    def _make_report(self) -> Report | str:
+    def _make_report(self) -> Report | LiveReport | str:
         """Return what the open page shows, or why it is nothing."""
         if self._live_tab.isChecked():
-            if not self._shown:
+            if self._shown_details is None:
                 return "There is nothing to export before the first sample."
-            return make_live_report(self._shown, current_time())
+            return make_live_report(
+                self._shown,
+                self._shown_details,
+                self._shown_programs,
+                current_time(),
+            )
         metrics = self._past.visible_metrics()
         series = self._past.visible_series()
         if not metrics:
@@ -405,21 +441,40 @@ class MainWindow(QMainWindow):
             QStandardPaths.StandardLocation.DocumentsLocation
         )
 
-    def _export(self, report: Report, path: Path) -> None:
-        """Save a report, and say whether it worked."""
+    def _export(self, report: Report | LiveReport, path: Path) -> None:
+        """Draw a report, and begin to save it in the background."""
         try:
-            export_report(report, path)
-        except (OSError, ValueError) as error:
-            logger.warning("Cannot export to %s: %s", path, error)
-            self._show_message(
-                f"The graphs could not be exported to {path}. {error}\n"
-                "If the file is open, close it. Then export again, or choose"
-                " another name or folder."
-            )
+            page = draw_report(report, path)
+        except ValueError as error:
+            self._show_export_problem(path, str(error))
             return
-        self._settings.setValue(_FOLDER_KEY, str(path.parent))
-        self._show_message(f"Exported to {path}")
+        self._exporting = ExportThread(page, path, self)
+        self._exporting.finished.connect(self._finish_export)
+        self._show_message(f"Exporting to {path}...")
+        self._exporting.start()
+
+    def _show_export_problem(self, path: Path, problem: str) -> None:
+        """Say why there is no file, and what to do."""
+        self._show_message(
+            f"The graphs could not be exported to {path}. {problem}\n"
+            "If the file is open, close it. Then export again, or choose"
+            " another name or folder."
+        )
+
+    def _finish_export(self) -> bool:
+        """Say whether an export worked, and return it."""
+        thread, self._exporting = self._exporting, None
+        if thread is None:
+            # Closing the window has already waited for the export.
+            return True
+        thread.deleteLater()
+        if thread.problem is not None:
+            self._show_export_problem(thread.path, thread.problem)
+            return False
+        self._settings.setValue(_FOLDER_KEY, str(thread.path.parent))
+        self._show_message(f"Exported to {thread.path}")
         self._message_timer.start()
+        return True
 
     def _show_message(self, text: str) -> None:
         """Show a text below the header."""
@@ -432,8 +487,14 @@ class MainWindow(QMainWindow):
             return
         samples = self._history.samples()
         self._shown = samples
+        self._shown_details = self._details
         self._view.show_samples(samples, self._details)
         self._time.setText(format_time(samples[-1].timestamp))
+
+    def _show_programs(self) -> None:
+        """Show the newest top programs."""
+        self._shown_programs = self._programs
+        self._view.show_programs(self._programs)
 
     def _show_status(self) -> None:
         """Say whether the values are live, paused, or old."""
