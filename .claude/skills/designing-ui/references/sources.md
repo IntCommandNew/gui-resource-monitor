@@ -17,7 +17,7 @@ Read on 2026-12-26. The rules in `SKILL.md` are a summary in our own words, adap
 
 ## When to consult them again
 
-- **Before phase 2:** read two or three `DESIGN.md` files of dense developer tools in `awesome-design-md`, such as `linear.app`, `sentry`, or `raycast`. Learn from their structure; do not copy a brand's identity.
+- **Before designing a new screen:** read two or three `DESIGN.md` files of dense developer tools in `awesome-design-md`, such as `linear.app`, `sentry`, or `raycast`. Learn from their structure; do not copy a brand's identity.
 - **Before a design review:** read `critique.md` and `audit.md` in the `impeccable` skill's `reference` folder.
 - **When a question is not answered here:** use the topic table in `ux-designer-skill/SKILL.md`.
 

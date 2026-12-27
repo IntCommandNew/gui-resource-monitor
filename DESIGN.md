@@ -1,6 +1,6 @@
 # Design
 
-How the interface looks and behaves, for anyone who changes it. The colors and the font are defined in [theme.py](resource_monitor/ui/theme.py); change them there and here together.
+How the interface looks and behaves, for anyone who changes it. The colors and the fonts are defined in [theme.py](resource_monitor/ui/theme.py); change them there and here together.
 
 ## Idea
 
@@ -52,7 +52,7 @@ Keys
 - Extra room goes to the graphs. The window starts at 1120 by 700 pixels and remembers its last size.
 - In a narrow window, Memory, Disk, and Network are below each other, and System is below the two tables of programs. This happens exactly when the three graphs do not fit next to each other.
 - The window is at least 760 by 480 pixels, so that the header fits. When there is not enough height, or the text is large, the content scrolls instead of being cut.
-- Spacing between parts is 4, 8, 12, or 24 pixels. Corners are square.
+- Spacing between parts is 4, 8, 12, 16, or 24 pixels, and 2 between the tabs. Corners are square.
 - Pausing is possible only on the Live page, so its button is hidden on the other. It is the first of the four, so that the others stay in place.
 
 ## Colors
@@ -61,10 +61,10 @@ Keys
 | --- | --- | --- | --- |
 | Background | `#101213` | `#f7f7f3` | Everything behind the content |
 | Text | `#e4e6e4` | `#1c1f1f` | Values and titles |
-| Muted | `#9aa09f` | `#5a605f` | Names, scales, and notes |
+| Muted | `#9aa09f` | `#5a605f` | Names, scales, and notes, the meters of the system, and the line and border of the tabs |
 | Dim | `#3a3f40` | `#cfd3d0` | Empty segments of meters, pressed buttons |
 | Key | `#f0c674` | `#7d5200` | Shortcut keys on buttons |
-| Button | `#2b3031` | `#e0e3df` | Buttons, and the header of tables |
+| Button | `#2b3031` | `#e0e3df` | Buttons, the tab that is not open, and the header of tables |
 | Button, mouse over it | `#363c3e` | `#d3d7d2` | |
 | CPU | `#3c8ff4` | `#255691` | Graph, meters, and border |
 | Memory | `#ec7c0e` | `#be6517` | Graph, meter, and border |

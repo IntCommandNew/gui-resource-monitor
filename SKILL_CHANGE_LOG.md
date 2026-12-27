@@ -90,3 +90,7 @@ One row for each change to a file in `.claude/skills`. Prompt numbers refer to `
 | 2026-12-27 14:14 | 50 | `writing-code` | Described how files are drawn now | Decisions 45 and 46 |
 | 2026-12-27 14:14 | 50 | `designing-ui` | Described the tabs, and what an export contains | Decisions 45 to 47 |
 | 2026-12-27 14:14 | 50 | `testing` | Added how to look at a PDF, and what has not run on Linux | Prompt 50 |
+| 2026-12-27 15:25 | 53 | `testing` | Noted that the tests pass on Linux after prompt 50 | Run on GitHub |
+| 2026-12-27 15:30 | 54 | `designing-ui` | Corrected what PyQtGraph is used for, and when to read the sources again | Review of the documents |
+| 2026-12-27 15:30 | 54 | `writing-code` | Corrected what PyQtGraph is used for | Review of the documents |
+| 2026-12-27 15:30 | 54 | `writing-documents` | Added the use of AI to the content of the README | Review of the documents |

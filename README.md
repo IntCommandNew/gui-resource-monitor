@@ -1,12 +1,12 @@
 # GUI Resource Monitor
 
-A desktop app that shows CPU, memory, disk, and network usage live, keeps a history of it, and exports graphs as JPEG or PDF files.
+A desktop app that shows CPU, memory, disk, and network usage live, keeps a history of it, and exports both as JPEG or PDF files.
 
 Python Project: Iacob David-Gabriel (3B4)
 
 ## Status
 
-The app shows the metrics live in a window, saves them in a database, shows the past year in graphs that can be zoomed, and exports these graphs. All phases are built.
+The app shows the metrics live in a window, saves them in a database, shows the past year in graphs that can be zoomed, and exports both pages. All phases are built.
 
 - [x] Phase 1: resource data collection
 - [x] Phase 2: GUI design and real-time display
@@ -22,7 +22,7 @@ The app shows the metrics live in a window, saves them in a database, shows the 
 | Language | Python 3.14 (3.13 also supported) |
 | System metrics | psutil |
 | Interface | PySide6 |
-| Graphs | Drawn with Qt (live) and PyQtGraph (history and export) |
+| Graphs | Drawn with Qt (live) and PyQtGraph (history) |
 | Storage | SQLite |
 | Tests | pytest, pytest-qt, pytest-cov |
 | Code and document checks | Ruff, Pyright, PyMarkdown |
@@ -54,7 +54,7 @@ These keys work on both pages:
 | T | Switch between the dark and light theme |
 | L | Turn the line that shows the values of one moment on or off |
 | Left, Right | Move that line, as pointing at a graph does |
-| E | Export the graphs of the open page |
+| E | Export the open page |
 | Tab, then Enter or Space | Select a button, and click it |
 | Ctrl+Q | Quit |
 

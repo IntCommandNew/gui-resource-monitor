@@ -11,7 +11,7 @@ Last checked: 2026-12-27.
 
 - **Readers:** the user, a computer science student, and the teaching assistant who grades the project on GitHub.
 - **Phase:** phases 1 (collection), 2 (live window), 3 (storage), 4 (history), 5 (export), and 6 (refinement) are built.
-- **Documents:** `README.md` (purpose, status, and how to install, run, and test), `SPECIFICATIONS.md` (from the course pages), `ARCHITECTURE.md` (approved plan), `DESIGN.md` (look and behavior of the interface), `PROMPT_LOG.md`, `SKILL_USAGE_LOG.md`, `SKILL_CHANGE_LOG.md`, `CODE_REVIEW_LOG.md`, `DECISION_LOG.md`.
+- **Documents:** `README.md` (purpose, status, how to install, run, and test, and how AI was used), `SPECIFICATIONS.md` (from the course pages), `ARCHITECTURE.md` (approved plan), `DESIGN.md` (look and behavior of the interface), `PROMPT_LOG.md`, `SKILL_USAGE_LOG.md`, `SKILL_CHANGE_LOG.md`, `CODE_REVIEW_LOG.md`, `DECISION_LOG.md`.
 - **Handoffs between sessions:** kept in Claude's local memory, never in the repository.
 - **Visibility:** everything in the repository is public on GitHub.
 - **Format:** Markdown, displayed by GitHub. Rules are under `[tool.pymarkdown]` in `pyproject.toml`. The markdownlint extension in VS Code reads the same rules from `.markdownlint.json`, so change both files together.

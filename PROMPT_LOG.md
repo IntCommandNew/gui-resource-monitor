@@ -1057,3 +1057,40 @@ None.
 ### Summary
 
 - Committed the changes of prompts 48 to 53 to `main`, and pushed them to GitHub.
+
+## Prompt 54
+
+- **Sent:** 2026-12-27 15:29
+- **Execution time:** about 2 min
+
+### Prompt
+
+> do a review on the non log documents to make sure that they are up to date.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Compared the README, `ARCHITECTURE.md`, `DESIGN.md`, `SPECIFICATIONS.md`, and the skills with the code, and the specifications with the course pages.
+- Corrected outdated statements in all of them except `SPECIFICATIONS.md`, which still matches the course pages. Most were about exports.
+- `ARCHITECTURE.md` now says that the run of several hours has not been done.
+- Added the result of the tests on Linux for the commit from prompt 53 to review 6 and the `testing` skill. Nothing is committed yet.
+
+## Prompt 55
+
+- **Sent:** 2026-12-27 15:48
+- **Execution time:** about 1 min
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- Committed the document changes of prompts 53 to 55 to `main`, and pushed them to GitHub.

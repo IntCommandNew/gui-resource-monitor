@@ -35,7 +35,7 @@ flowchart LR
     storage_read -- series and statistics --> past
     live --> page
     past --> page
-    page -- image --> file
+    page -- PDF content or image --> file
 ```
 
 ## Folder structure
@@ -53,11 +53,11 @@ resource_monitor/
     export.py           the exported page, and JPEG and PDF files
     ui/
         __init__.py
-        theme.py        colors and font
+        theme.py        colors and fonts
         formatting.py   values as text with units
-        widgets.py      panels, meters, buttons, and labels
+        widgets.py      panels, meters, buttons, tabs, and labels
         graph.py        the live graph, made of dots
-        main_window.py  header, theme, pause, and shortcuts
+        main_window.py  tabs, theme, pause, export, and shortcuts
         live_view.py    the page with the current values
         history_graph.py    a graph of past values, with zoom and scrolling
         history_view.py     the page with the past values
@@ -68,7 +68,7 @@ requirements-dev.txt    packages needed to test and check it
 .github/workflows/      runs the tests on Linux at every push
 ```
 
-Only `workers.py`, `export.py`, and `ui/` use Qt. The other modules are plain Python, so they can be tested without a window.
+Only `__main__.py`, `workers.py`, `export.py`, and `ui/` use Qt. The other modules are plain Python, so they can be tested without a window.
 
 Files are added in the phase that needs them. Empty files are not created in advance.
 
@@ -91,9 +91,9 @@ Files are added in the phase that needs them. Empty files are not created in adv
 
 Rates are the change in a counter divided by the time that passed. Network adapters are compared one by one, so that connecting or removing one does not look like traffic. A value is missing (`None`) when it cannot be read, or when a counter was reset. Missing values are shown as gaps, never as zero.
 
-### Details (live only)
+### Details (not saved)
 
-These are read with each sample and shown, but not saved, so that the database stays small:
+These are read with each sample, and shown on the Live page and in its export. They are not saved, so that the database stays small:
 
 - load of each CPU core
 - used and total memory and page file, in bytes
@@ -102,7 +102,7 @@ These are read with each sample and shown, but not saved, so that the database s
 - whether the computer is plugged in
 - time since the computer started
 
-### Top programs (live only)
+### Top programs (not saved)
 
 The five programs that use the most CPU and the five that use the most memory, updated every two seconds.
 
@@ -178,7 +178,7 @@ Drawing takes 0.1 to 0.3 s in the main thread, because widgets cannot be used in
 | History | Reads intervals and statistics | Opens the database as read-only |
 | Export | Saves one drawn page as a file, then ends | Runs only during an export, one at a time |
 
-- Threads exchange data only through Qt signals.
+- The sampling and the history thread send their results through Qt signals. The window reads the result of an export only after its thread has ended.
 - The sampling thread creates the collector itself, because psutil remembers earlier CPU times separately for each thread.
 - Each thread opens its own database connection. SQLite's write-ahead log lets one thread read while the other writes.
 - Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests. A new request also ends the reading of an older one.
@@ -218,11 +218,13 @@ Each phase ends with passing tests, a code review with every finding fixed, upda
 | 1. Collection | `sample`, `collector`, `processes`, `history`, and a simple loop in `__main__` | `python -m resource_monitor` prints the metrics every second and the top programs every two seconds | Rates, counter resets, unreadable metrics, memory limit, program ranking, reused process numbers, failed process call |
 | 2. Live display | Sampling thread, `theme`, `formatting`, `widgets`, `graph`, `main_window`, `live_view`, and `DESIGN.md` | A window with live graphs and current, average, and highest values, the details, and the top programs; it can be paused, and switched between dark and light | Updates reach the graphs, the window stays responsive, threads stop on closing |
 | 3. Storage | `storage`, and saving in the sampling thread | Samples are saved and can be read back after a restart | Saving and reading, minute summaries, deleting old data, locked or damaged file |
-| 4. History | History thread and `history_view` | Preset and custom intervals, zoom, scrolling, choice of metrics, statistics | Interval limits, gaps, time changes, old answers ignored |
-| 5. Export | `export`, and export buttons in both views | JPEG and PDF files with title, labels, units, legend, interval, and time | Files open, have the right content, and failures are reported |
+| 4. History | History thread, `history_graph`, and `history_view` | Preset and custom intervals, zoom, scrolling, choice of metrics, statistics | Interval limits, gaps, time changes, old answers ignored |
+| 5. Export | `export`, and one export button for both pages | JPEG and PDF files with title, labels, units, legend, interval, and time | Files open, have the right content, and failures are reported |
 | 6. Refinement | Missing tests, speed and memory improvements, interface polish | The complete app | Full run of several hours, coverage, large database |
 
-The window replaced the loop in `__main__` from phase 1. The history and export graphs are drawn with PyQtGraph lines, because the dots of the live graph are too coarse for zooming and printing.
+The window replaced the loop in `__main__` from phase 1. The graphs of the history are drawn with PyQtGraph lines, because the dots of the live graph are too coarse for zooming.
+
+The full run of several hours at normal speed has not been done yet. A run of 5 minutes at 25 times the speed found no problems, as described in review 6 in [CODE_REVIEW_LOG.md](CODE_REVIEW_LOG.md).
 
 ## Scope
 
