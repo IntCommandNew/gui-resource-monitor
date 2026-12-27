@@ -94,3 +94,13 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-27 01:38 | 42 | `reviewing-phase` | Adding the problem to review 5 | One minor finding, fixed |
 | 2026-12-27 01:38 | 42 | `writing-documents` | The sketch in `DESIGN.md`, and the logs | Format and sensitive data checks pass |
 | 2026-12-27 01:40 | 43 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
+| 2026-12-27 12:13 | 44 | `writing-code` | Hourly summaries, the narrow layout, and less memory and painting | Ruff, Pyright, and the character check pass |
+| 2026-12-27 12:13 | 44 | `designing-ui` | The Live page in narrow windows | Checked with screenshots, `DESIGN.md` updated |
+| 2026-12-27 12:13 | 44 | `writing-documentation` | Docstrings of the changed code | Ruff's documentation rules pass |
+| 2026-12-27 12:13 | 44 | `testing` | Tests for the changes, planted errors, and a long run | 450 tests pass, 100% coverage |
+| 2026-12-27 12:13 | 44 | `reviewing-phase` | Review 6 | Two major and four minor findings, all fixed |
+| 2026-12-27 12:13 | 44 | `writing-documents` | README, `ARCHITECTURE.md`, `DESIGN.md`, and the logs | Format and sensitive data checks pass |
+| 2026-12-27 12:34 | 45 | `writing-documents` | The log entry | Format and sensitive data checks pass |
+| 2026-12-27 12:49 | 46 | `reviewing-phase` | Comparing the app with the course requirements | Weak points reported to the user, nothing changed yet |
+| 2026-12-27 13:17 | 47 | `reviewing-phase` | Adding the points from prompt 46 to review 6 | Two major and three minor findings, open by decision of the user |
+| 2026-12-27 13:17 | 47 | `writing-documents` | Checks before the commit, and the log entries | Checks pass before the commit |

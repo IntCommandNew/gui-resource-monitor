@@ -290,3 +290,16 @@ class TestLiveView:
         _ = [view.move_cursor(step) for step in steps]
 
         assert expected in cursor_texts(view)
+
+    def test_given_little_room_when_fitting_then_needs_less_width(
+        self, view: LiveView
+    ) -> None:
+        """The panels change places exactly when they do not fit."""
+        wide = view.minimumSizeHint().width()
+
+        view.fit_width(wide - 1)
+        narrow = view.minimumSizeHint().width()
+        view.fit_width(wide)
+
+        assert narrow < wide
+        assert view.minimumSizeHint().width() == wide

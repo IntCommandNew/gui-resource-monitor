@@ -227,6 +227,9 @@ class HistoryGraph(pg.PlotWidget):
         self._plot.setXRange(
             interval.start / SECOND, interval.end / SECOND, padding=0
         )
+        # Otherwise, PyQtGraph would do this while it paints, which
+        # makes Qt paint everything a second time.
+        self._box.prepareForPaint()
         self.viewport().update()
 
     def set_series(self, series: Series) -> None:

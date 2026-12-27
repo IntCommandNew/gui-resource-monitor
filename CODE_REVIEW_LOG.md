@@ -91,7 +91,8 @@ One report for each code review. Every finding must be fixed, or accepted by the
 - **Prompt:** 41, 42
 - **Reviewed:** `export.py`, the export in `main_window.py`, the additions to `history_view.py`, `history_graph.py`, and `theme.py`, `tests/`, and the documents
 - **Checks:** 437 tests pass with Python 3.14 and 3.13. Coverage is 99%; only the line that starts the app and one branch that cannot occur are left out. Pyright, Ruff, and the character check pass. The tests caught 14 of 15 errors that were planted in copies of the code, and the last one does not change any result. The real app, run with a temporary data folder, exported both pages and closed normally. A file that another program had open was reported and stayed as it was. The save dialog of Windows was operated by a script for both file types. PDF and JPEG files with four graphs and with one were looked at, and memory did not grow over 45 exports
-- **Not checked:** Linux, because GitHub runs those tests only after a push. macOS, because no such computer was available. No page was printed on paper
+- **Checked after the commit (prompt 43):** on GitHub's Linux computers, 436 tests pass with Python 3.13 and 3.14. The one that needs Windows is skipped.
+- **Not checked:** macOS, because no such computer was available. No page was printed on paper
 - **Result:** Ready to commit
 
 | ID | Severity | Where | Finding | Status | Fix |
@@ -99,3 +100,26 @@ One report for each code review. Every finding must be fixed, or accepted by the
 | 5.1 | Minor | `main_window.py`, export | The reason why nothing can be exported stayed until the next export, also when it was no longer true | Fixed | It disappears after 10 seconds, with a test |
 | 5.2 | Minor | `main_window.py`, export | If the file was open in another program, the message said only "Access is denied" and to choose another name | Fixed | It also says to close the file, with a test |
 | 5.3 | Minor | `DESIGN.md`, layout | Found by the user: the sketch of the History page did not show the Export button, because it left out the header | Fixed | The sketch includes the header |
+
+## Review 6: phase 6, testing, performance, and refinement
+
+- **Date:** 2026-12-27 12:13
+- **Prompt:** 44, 46, 47
+- **Reviewed:** the hourly summaries in `storage.py`, the narrow layout in `live_view.py` and `main_window.py`, the changes to `history_graph.py`, `formatting.py`, and `__init__.py`, `tests/`, and the documents. For the findings, the whole app was measured with a full database
+- **Checks:** 450 tests pass with Python 3.14 and 3.13. Coverage with 3.14 is 100% of lines and branches, without the line that starts the app, which `pyproject.toml` leaves out. Pyright, Ruff, and the character check pass. The tests caught all 16 errors that were planted in copies of the code. The real app ran 5 minutes with a full database at 25 times the normal speed, while a script changed pages, intervals, and themes. After 7,974 samples, as many as in 2.2 hours, it used between 102 and 106 MB of reserved memory, had no more handles than at the start, had logged no error, and closed in 0.7 s. Reading metrics, reading programs, saving, and drawing were also repeated alone, up to 154,000 times, and their memory did not grow at all. The test about a locked database, which failed once in phase 4, passed 80 times. Screenshots were checked at the normal, the smallest, and a tall narrow size
+- **Not checked:** a run of several hours at normal speed, which the plan asks for; the faster run replaces it only in part. Linux, because GitHub runs those tests only after a push. macOS, because no such computer was available
+- **Result:** Open. The user decided in prompt 47 to commit phase 6 now, and to fix findings 6.7 to 6.11 in a new session
+
+| ID | Severity | Where | Finding | Status | Fix |
+| --- | --- | --- | --- | --- | --- |
+| 6.1 | Major | `storage.py`, `HistoryReader.read` | Showing a year took 2.7 s with a full database | Fixed | Added summaries of hours; it takes 75 ms. Tests cover reading them, deleting them, and adding them to existing databases |
+| 6.2 | Major | `main_window.py`, `live_view.py` | In windows narrower than about 1,000 pixels, the Export button and the network graph were cut off, and the page had to be scrolled sideways | Fixed | The panels are below each other, with tests |
+| 6.3 | Minor | `resource_monitor/__init__.py` | NumPy reserved about 235 MB of memory and started 7 threads for calculations that the app never does | Fixed | Limited to one thread, with a test |
+| 6.4 | Minor | `history_graph.py`, `set_interval` | Every graph was painted twice for each step of scrolling | Fixed | Painted once, with a test; scrolling a month takes 67 instead of 75 ms |
+| 6.5 | Minor | `formatting.py`, `format_width` | Whole hours were shown with a useless decimal, such as "9.0 h" | Fixed | Shows "9 h", with a test |
+| 6.6 | Minor | `live_view.py`, `CoreGrid` | One branch could never occur, so coverage was not complete | Fixed | Simplified the code |
+| 6.7 | Major | `history_view.py`, `export.py` | Found by comparing with the course requirements: the used disk space is saved, but shown only on the Live page, not in the history or in exports | Open | |
+| 6.8 | Major | `storage.py`, `HistoryReader.read` | Statistics can include values from outside the interval: up to an hour for more than 60 days, and up to a minute for shorter ones read from the minutes. In a test, the highest value was 99% instead of 10% | Open | |
+| 6.9 | Minor | `tests/` | No test covers the whole way from reading metrics to saving and showing them | Open | |
+| 6.10 | Minor | `main_window.py`, export | The window does not react for about half a second during an export | Open | |
+| 6.11 | Minor | `tests/` | 12 helper functions inside tests have no docstring | Open | |

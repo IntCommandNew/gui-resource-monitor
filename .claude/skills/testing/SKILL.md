@@ -9,12 +9,12 @@ description: Rules for writing and running tests in the gui-resource-monitor pro
 
 Last checked: 2026-12-27.
 
-- **Phase:** phases 1 (collection), 2 (live window), 3 (storage), 4 (history), and 5 (export) are built, with tests in `tests/`. Shared values are in `tests/samples.py`. The tests for `check_sensitive.py` are next to that script in `.claude/skills/writing-documents/scripts`, and run only when that folder is named. Tests grow with every phase, although the course lists testing under phase 6.
-- **Required by phase 6:** unit and integration tests for collection, storage, and display, and complete coverage.
+- **Phase:** phases 1 (collection), 2 (live window), 3 (storage), 4 (history), 5 (export), and 6 (refinement) are built, with tests in `tests/`. Shared values are in `tests/samples.py`. The tests for `check_sensitive.py` are next to that script in `.claude/skills/writing-documents/scripts`, and run only when that folder is named. Tests grow with every phase, although the course lists testing under phase 6.
+- **Required by phase 6:** unit and integration tests for collection, storage, and display, and complete coverage. Coverage is 100% of lines and branches, so every new line needs a test.
 - **Tools:** pytest, pytest-qt, and pytest-cov in `.venv` (Python 3.14). Settings are in `pyproject.toml`. `tests/conftest.py` makes Qt draw into memory (`offscreen`), so no windows appear.
-- **Speed measured in planning:** about 6 ms to draw 300 live points and 36 ms to draw a week of one-second samples.
-- **On GitHub:** `.github/workflows/tests.yml` runs the tests on Linux at every push, with Python 3.13 and 3.14. Tests must pass there too, so skip the ones that need Windows with `skipif`. The workflow installs Qt's system libraries. The tests passed there after phase 4, and phase 5 has not run there yet.
-- **Not covered on purpose:** the `if __name__ == "__main__"` line. Run the real app to check it.
+- **Speed:** the measured times are in `ARCHITECTURE.md`. Compare two variants in the same run, because the times change with the load and the battery of the computer.
+- **On GitHub:** `.github/workflows/tests.yml` runs the tests on Linux at every push, with Python 3.13 and 3.14. Tests must pass there too, so skip the ones that need Windows with `skipif`. The workflow installs Qt's system libraries. The tests passed there after phase 5, and phase 6 has not run there yet.
+- **Not covered on purpose:** the `if __name__ == "__main__"` line, which `pyproject.toml` leaves out of the coverage. Run the real app to check it.
 - **Structure:** follow `ARCHITECTURE.md`, approved by the user: tests in `tests/`, one file per module, and the package `resource_monitor`.
 
 ## Rules
@@ -63,6 +63,7 @@ class TestHistory:
 
 - While working, run the tests for what you changed. Before a review or commit, run everything with `--cov --cov-branch --cov-report=term-missing`.
 - Treat coverage as a way to find untested behavior. Do not write tests without real checks just to raise it.
+- Run groups of test files at the same time, each with its own `--basetemp` and `COVERAGE_FILE`, and join the results with `coverage combine`. This takes about 17 s instead of 40 s.
 - Keep the suite fast. Find slow tests with `--durations=10`.
 - Never delete, skip, or weaken a test to make it pass. Report failures with their output.
 

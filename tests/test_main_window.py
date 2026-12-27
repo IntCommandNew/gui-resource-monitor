@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import QPoint, QSettings, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -70,6 +70,20 @@ def selected(window: MainWindow) -> list[str]:
     """Return the text of the button with the keyboard focus, if any."""
     buttons = window.findChildren(QPushButton)
     return [button.text() for button in buttons if button.hasFocus()]
+
+
+def panel_position(window: MainWindow, metric: str) -> QPoint:
+    """Return where the live graph of a metric is in the window.
+
+    The description of the graph starts with the name of the metric.
+    """
+    QApplication.processEvents()
+    graph = next(
+        graph
+        for graph in window.findChildren(DotGraph)
+        if graph.accessibleName().startswith(metric)
+    )
+    return graph.mapTo(window, QPoint(0, 0))
 
 
 def saving_label(window: MainWindow) -> QLabel:
@@ -310,12 +324,25 @@ class TestMainWindow:
     ) -> None:
         """The window opens with its last size."""
         first = make_window()
-        first.resize(700, 500)
+        first.resize(800, 600)
         first.close()
 
         second = make_window()
 
-        assert (second.width(), second.height()) == (700, 500)
+        assert (second.width(), second.height()) == (800, 600)
+
+    def test_given_wide_window_when_shrinking_then_panels_are_stacked(
+        self, window: MainWindow
+    ) -> None:
+        """A small window does not cut off the panels at the side."""
+        window.resize(2000, 900)
+        wide = panel_position(window, "Network")
+
+        window.resize(window.minimumSize())
+        narrow = panel_position(window, "Network")
+
+        assert wide.x() > panel_position(window, "Memory").x()
+        assert narrow.x() == panel_position(window, "Memory").x()
 
     @pytest.mark.parametrize(
         ("key", "expected"),

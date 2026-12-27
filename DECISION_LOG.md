@@ -315,3 +315,19 @@ Add new decisions at the bottom. When a decision changes, keep the old entry, se
 - **Decision:** The page is made of the graphs and tables of the History page, is never shown, and is drawn as an image with 300 dots per inch. The PDF contains this image. Live samples are exported in the same way, with lines instead of dots.
 - **Why:** The file shows the same values and scales as the window without a second way to draw graphs. Tests before phase 1 had shown that graphs drawn straight into a PDF misplace the legend and the axes.
 - **Alternatives:** Drawing straight into the PDF, which would keep the text selectable. A separate drawing with another library, which would need another package.
+
+## 40. Add a summary of each hour
+
+- **Date:** 2026-12-27 (prompt 44)
+- **Status:** Accepted
+- **Decision:** A third table keeps a summary of each hour for a year. Intervals of more than 60 days are read from it. The app adds it to existing databases by itself.
+- **Why:** Reading a year took 2.7 s, much longer than anything else in the app, and now takes 75 ms. Saving a sample still takes less than 0.3 ms, and the file grows by only a few megabytes. The limit of 60 days keeps at least about 700 points in a graph.
+- **Alternatives:** Keeping only the minutes and showing "Loading...", as before. Summaries of days, which are too coarse for a few months.
+
+## 41. Stack the panels of the Live page in narrow windows
+
+- **Date:** 2026-12-27 (prompt 44)
+- **Status:** Accepted
+- **Decision:** If the graphs of memory, disk, and network do not fit next to each other, they are below each other. The smallest window is 760 pixels wide instead of 640.
+- **Why:** Below about 1,000 pixels, the page had to be scrolled sideways, and part of the header and the network graph were not visible. Scrolling down is easier, for example with the mouse wheel.
+- **Alternatives:** A smallest window of 1,000 pixels, which does not fit next to another window on many screens. Smaller graphs, which would cut the values.

@@ -73,10 +73,9 @@ class CoreGrid(QWidget):
 
     def _build(self, count: int) -> None:
         """Replace the content with widgets for that many cores."""
-        while (item := self._grid.takeAt(0)) is not None:
-            widget = item.widget()
-            if widget is not None:
-                widget.deleteLater()
+        for widget in self.findChildren(QWidget):
+            self._grid.removeWidget(widget)
+            widget.deleteLater()
         self._labels.clear()
         self._meters.clear()
         has_meters = count <= _MAX_CORE_METERS
@@ -196,7 +195,11 @@ class ProgramTable(QWidget):
 
 
 class LiveView(QWidget):
-    """Graphs, values, details, and top programs."""
+    """Graphs, values, details, and top programs.
+
+    The panels are next to each other, or below each other if there is
+    not enough room.
+    """
 
     def __init__(self) -> None:
         """Create the view without any values."""
@@ -235,12 +238,34 @@ class LiveView(QWidget):
         for graph in self._graphs:
             graph.hovered.connect(self.set_cursor)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(_GAP)
-        layout.addWidget(self._make_cpu_panel(), 1)
-        layout.addLayout(self._make_metric_panels(), 1)
-        layout.addLayout(self._make_lower_panels())
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(_GAP)
+        self._metric_grid = QGridLayout()
+        self._lower_grid = QGridLayout()
+        for grid in (self._metric_grid, self._lower_grid):
+            grid.setSpacing(_GAP)
+        self._layout.addWidget(self._make_cpu_panel(), 1)
+        self._layout.addLayout(self._metric_grid)
+        self._layout.addLayout(self._lower_grid)
+        self._metric_panels = self._make_metric_panels()
+        self._program_panels = self._make_program_panels()
+        self._system_panel = self._make_system_panel()
+        for index, panel in enumerate(self._program_panels):
+            self._lower_grid.addWidget(panel, 0, index)
+            self._lower_grid.setColumnStretch(index, 3)
+        self._is_narrow = False
+        self._arrange()
+
+    def fit_width(self, width: int) -> None:
+        """Arrange the panels for that much room, in pixels."""
+        needed = _GAP * (len(self._metric_panels) - 1) + sum(
+            panel.minimumSizeHint().width() for panel in self._metric_panels
+        )
+        is_narrow = width < needed
+        if is_narrow != self._is_narrow:
+            self._is_narrow = is_narrow
+            self._arrange()
 
     def show_samples(
         self, samples: Sequence[Sample], details: Details
@@ -320,6 +345,29 @@ class LiveView(QWidget):
         age = 0 if self._cursor is None else self._cursor + seconds
         self.set_cursor(min(SPAN_SECONDS, max(0, age)))
 
+    def _arrange(self) -> None:
+        """Put the panels below the CPU next to or below each other."""
+        narrow = self._is_narrow
+        for index, panel in enumerate(self._metric_panels):
+            row, column = (index, 0) if narrow else (0, index)
+            self._metric_grid.removeWidget(panel)
+            self._metric_grid.addWidget(panel, row, column)
+            self._metric_grid.setRowStretch(row, 1)
+            # The first column is always used.
+            self._metric_grid.setColumnStretch(
+                index, 0 if narrow and index else 1
+            )
+        # Every row of graphs is as high as the CPU.
+        rows = len(self._metric_panels) if narrow else 1
+        self._layout.setStretchFactor(self._metric_grid, rows)
+
+        self._lower_grid.removeWidget(self._system_panel)
+        if narrow:
+            self._lower_grid.addWidget(self._system_panel, 1, 0, 1, 2)
+        else:
+            self._lower_grid.addWidget(self._system_panel, 0, 2)
+        self._lower_grid.setColumnStretch(2, 0 if narrow else 2)
+
     def _make_cpu_panel(self) -> Panel:
         """Return the panel with the CPU graph and the cores."""
         self._cpu_panel = Panel("CPU", Metric.CPU)
@@ -337,8 +385,8 @@ class LiveView(QWidget):
         layout.addLayout(side)
         return self._cpu_panel
 
-    def _make_metric_panels(self) -> QHBoxLayout:
-        """Return the row with memory, disk, and network."""
+    def _make_metric_panels(self) -> tuple[Panel, ...]:
+        """Return the panels of memory, disk, and network."""
         self._memory_panel = Panel("Memory", Metric.MEMORY)
         self._memory_table = ValueTable(("Used", "Page file"), format_percent)
         self._memory_meter = Meter(Metric.MEMORY)
@@ -346,8 +394,6 @@ class LiveView(QWidget):
         self._disk_table = ValueTable(("Read", "Write"), format_rate)
         self._network_panel = Panel("Network", Metric.NETWORK)
         self._network_table = ValueTable(("Received", "Sent"), format_rate)
-        row = QHBoxLayout()
-        row.setSpacing(_GAP)
         for panel, table, line, graph in (
             (
                 self._memory_panel,
@@ -374,15 +420,13 @@ class LiveView(QWidget):
             layout.addWidget(table)
             layout.addWidget(line)
             layout.addWidget(graph, 1)
-            row.addWidget(panel, 1)
-        return row
+        return self._memory_panel, self._disk_panel, self._network_panel
 
-    def _make_lower_panels(self) -> QHBoxLayout:
-        """Return the row with the top programs and the system."""
+    def _make_program_panels(self) -> tuple[Panel, ...]:
+        """Return the panels of the programs that use the most."""
         self._by_cpu = ProgramTable()
         self._by_memory = ProgramTable()
-        row = QHBoxLayout()
-        row.setSpacing(_GAP)
+        panels: list[Panel] = []
         for title, table in (
             ("Most CPU", self._by_cpu),
             ("Most memory", self._by_memory),
@@ -391,9 +435,8 @@ class LiveView(QWidget):
             layout = QVBoxLayout(panel)
             layout.setContentsMargins(0, 0, 0, 0)
             layout.addWidget(table)
-            row.addWidget(panel, 3)
-        row.addWidget(self._make_system_panel(), 2)
-        return row
+            panels.append(panel)
+        return tuple(panels)
 
     def _make_system_panel(self) -> Panel:
         """Return the panel with the drive, battery, and page file."""

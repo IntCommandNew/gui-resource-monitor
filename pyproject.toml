@@ -39,3 +39,7 @@ pythonpath = ["."]
 [tool.coverage.run]
 branch = true
 source = ["resource_monitor"]
+
+[tool.coverage.report]
+# Starts the app for real, with the user's own data.
+exclude_also = ["if __name__ == .__main__.:"]

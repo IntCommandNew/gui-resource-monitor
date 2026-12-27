@@ -184,7 +184,13 @@ class TestFormatWidth:
 
     @pytest.mark.parametrize(
         ("seconds", "text"),
-        [(4, "4 s"), (119, "119 s"), (120, "2 min"), (31_560, "8.8 h")],
+        [
+            (4, "4 s"),
+            (119, "119 s"),
+            (120, "2 min"),
+            (31_560, "8.8 h"),
+            (32_400, "9 h"),
+        ],
     )
     def test_given_width_when_formatting_then_uses_fitting_unit(
         self, seconds: int, text: str

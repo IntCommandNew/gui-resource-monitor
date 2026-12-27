@@ -1,8 +1,8 @@
 # Architecture plan
 
-**Status:** approved on 2026-12-26. Phases 1 to 5 are built.
+**Status:** approved on 2026-12-26. All phases are built.
 
-This plan explains how the app will be built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
+This plan explains how the app is built and what each phase adds. The requirements are in [SPECIFICATIONS.md](SPECIFICATIONS.md), and the technology choices are in [DECISION_LOG.md](DECISION_LOG.md).
 
 ## Overview
 
@@ -126,8 +126,9 @@ The file `history.db` is stored in the user's local application data folder, out
 | --- | --- | --- |
 | `samples` | Every sample | 30 days |
 | `minute_summaries` | One row per minute: the average, minimum, maximum, and number of values of each metric | 1 year |
+| `hour_summaries` | The same for each hour | 1 year |
 
-The second table exists for speed. In a test with 30 days of samples (2.6 million rows with seven values each, 194 MB), summarizing all metrics into 1,000 points took:
+The second and third tables exist for speed. In a test with 30 days of samples (2.6 million rows with seven values each, 194 MB), summarizing all metrics into 1,000 points took:
 
 | Interval | Time from `samples` |
 | --- | --- |
@@ -136,19 +137,21 @@ The second table exists for speed. In a test with 30 days of samples (2.6 millio
 | 1 week | 1.1 s |
 | 30 days | 4.7 s |
 
-Intervals of up to one day are therefore read from `samples`, and longer ones from `minute_summaries`, which has 60 times fewer rows. Keeping the minimum and maximum means that short peaks stay visible in long intervals. Short intervals from more than 30 days ago are also read from `minute_summaries`.
+Intervals of up to one day are therefore read from `samples`, those of up to 60 days from `minute_summaries`, which has 60 times fewer rows, and longer ones from `hour_summaries`. Keeping the minimum and maximum means that short peaks stay visible in long intervals. Short intervals from more than 30 days ago are also read from `minute_summaries`.
 
 The finished `storage.py` was measured with full tables, 30 days of samples and one year of summaries, with all nine values:
 
 | What | Result |
 | --- | --- |
-| Size of the file | 376 MB, of which the samples need 222 MB |
-| Saving one sample | 0.14 ms (median), 8 ms (slowest of 3,000) |
-| Reading 1 hour, 1 day, 1 week, 30 days | 48 ms, 195 ms, 64 ms, 210 ms |
-| Reading 1 year | 3 s |
+| Size of the file | 388 MB, of which the samples need 222 MB |
+| Saving one sample | 0.29 ms (median), 7 ms (slowest of 3,000) |
+| Reading 1 hour, 1 day, 1 week, 30 days | 26 ms, 238 ms, 83 ms, 243 ms |
+| Reading 60 days | 0.5 s |
+| Reading 1 year | 75 ms, and 2.7 s before phase 6 added the hours |
 
-- Each sample is saved at once, together with the new summary of its minute, so a crash loses at most the last sample. A power failure can lose the last few.
+- Each sample is saved at once, together with the new summaries of its minute and hour, so a crash loses at most the last sample. A power failure can lose the last few.
 - Old rows are deleted with every new sample, at most 1,000 at a time, so that no sample has to wait for a long deletion. The space is used again, but the file does not shrink.
+- When the app opens a database without `hour_summaries`, or with missing hours, it calculates them from the minutes. This took 3.7 s for a full year, and happens once. Until then, long intervals are read from the minutes.
 - An interval is returned as at most about 1,000 points. Each has the average, minimum, maximum, and number of values of every metric. Times without samples have no point.
 
 ### Exported files
@@ -169,6 +172,22 @@ The finished `storage.py` was measured with full tables, 30 days of samples and 
 - Zooming quickly can cause many requests. The history view waits until the movement stops, and ignores answers to older requests. A new request also ends the reading of an older one.
 - Pausing the window only freezes what it shows. Sampling continues.
 - When the window closes, the sampling thread finishes its current step, and the history thread ends its reading. Both then stop.
+
+## Speed and memory
+
+Measured in phase 6 on the development computer, with a window of 1600 by 900 pixels at 150% display scaling:
+
+| What | Result |
+| --- | --- |
+| Live page, for each sample | 14 ms to read the metrics in the background, and 14 ms to draw |
+| Moving the line on the Live page | 10 ms |
+| Moving the line on the History page | 12 to 15 ms |
+| Scrolling the history of an hour, a month | about 35 ms, 67 ms |
+| Processor time of the running app | 2.5% of one core |
+| Memory | 137 MB in use |
+
+- PyQtGraph prepares a graph while painting it, which made Qt paint every graph twice. `HistoryGraph` now prepares it before.
+- NumPy's library for matrices reserves about 30 MB for each core and starts a thread for each. The app does not need it, so `resource_monitor/__init__.py` limits it to one thread. At the start, the app reserves 62 MB instead of 298 MB on a computer with 8 cores. The memory in use stays the same.
 
 ## Errors
 

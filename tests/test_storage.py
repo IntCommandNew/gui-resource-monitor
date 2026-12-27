@@ -12,6 +12,7 @@ import pytest
 from resource_monitor.sample import Sample
 from resource_monitor.storage import (
     DAY,
+    HOUR,
     MAX_DELETED_AT_ONCE,
     METRICS,
     MINUTE,
@@ -33,6 +34,7 @@ type Save = Callable[[Iterable[Sample]], None]
 
 UNKNOWN = MetricSummary(None, None, None, 0)
 SUMMARY_START = START - START % MINUTE
+HOUR_START = START - START % HOUR
 
 
 def at(timestamp: int, cpu: float | None = 12.0) -> Sample:
@@ -60,6 +62,12 @@ def count_rows(path: Path, table: str) -> int:
     with closing(sqlite3.connect(path)) as connection:
         query = f"SELECT count(*) FROM {table}"
         return connection.execute(query).fetchone()[0]
+
+
+def change(path: Path, statement: str) -> None:
+    """Change the database without the app."""
+    with closing(sqlite3.connect(path)) as connection, connection:
+        connection.execute(statement)
 
 
 @contextmanager
@@ -162,15 +170,48 @@ class TestHistoryWriter:
         assert timestamps(series) == [SUMMARY_START]
         assert cpu_values(series) == [MetricSummary(20.0, 10.0, 30.0, 2)]
 
+    @pytest.mark.parametrize(
+        ("table", "length"),
+        [("minute_summaries", MINUTE), ("hour_summaries", HOUR)],
+    )
     def test_given_old_summaries_when_adding_then_deletes_only_them(
-        self, save: Save, path: Path
+        self, save: Save, path: Path, table: str, length: int
     ) -> None:
         """Summaries of exactly the kept age stay."""
-        save([at(SUMMARY_START - MINUTE), at(SUMMARY_START)])
+        save([at(HOUR_START - length), at(HOUR_START)])
 
-        save([at(SUMMARY_START + 365 * DAY)])
+        save([at(HOUR_START + 365 * DAY)])
 
-        assert count_rows(path, "minute_summaries") == 2
+        assert count_rows(path, table) == 2
+
+    def test_given_older_version_when_opening_then_adds_hours(
+        self, save: Save, path: Path, reader: HistoryReader
+    ) -> None:
+        """Databases from before the summaries of hours get them."""
+        times = [HOUR_START, HOUR_START + MINUTE, HOUR_START + HOUR]
+        save(at(time) for time in times)
+        change(path, "DROP TABLE hour_summaries")
+
+        save([])
+
+        series = reader.read(HOUR_START, HOUR_START + 61 * DAY)
+        assert count_rows(path, "hour_summaries") == 2
+        assert cpu_values(series) == [MetricSummary(12.0, 12.0, 12.0, 3)]
+
+    def test_given_missing_hours_when_opening_then_completes_them(
+        self, save: Save, path: Path, reader: HistoryReader
+    ) -> None:
+        """An older version saves minutes, but leaves out the hours."""
+        save([at(HOUR_START, cpu=10.0)])
+        change(path, "CREATE TABLE earlier AS SELECT * FROM hour_summaries")
+        save([at(HOUR_START + MINUTE, 30.0), at(HOUR_START + HOUR, 50.0)])
+        change(path, "DELETE FROM hour_summaries")
+        change(path, "INSERT INTO hour_summaries SELECT * FROM earlier")
+
+        save([])
+
+        series = reader.read(HOUR_START, HOUR_START + 61 * DAY)
+        assert cpu_values(series) == [MetricSummary(30.0, 10.0, 50.0, 3)]
 
     def test_given_many_old_samples_when_adding_then_deletes_in_steps(
         self, save: Save, path: Path
@@ -326,14 +367,58 @@ class TestHistoryReader:
             single(5.0),
         ]
 
+    def test_given_very_long_interval_when_reading_then_combines_hours(
+        self, save: Save, reader: HistoryReader
+    ) -> None:
+        """Hours with more values count more, and peaks stay."""
+        save(
+            [
+                at(HOUR_START, cpu=10.0),
+                at(HOUR_START + MINUTE, cpu=20.0),
+                at(HOUR_START + 2 * MINUTE, cpu=30.0),
+                at(HOUR_START + HOUR, cpu=80.0),
+                at(HOUR_START + 61 * DAY - 1, cpu=5.0),
+            ]
+        )
+
+        series = reader.read(HOUR_START + 1, HOUR_START + 61 * DAY)
+
+        assert series.width == 2 * HOUR
+        assert timestamps(series) == [
+            HOUR_START,
+            HOUR_START + 61 * DAY - HOUR,
+        ]
+        assert cpu_values(series) == [
+            MetricSummary(35.0, 10.0, 80.0, 4),
+            single(5.0),
+        ]
+
+    def test_given_no_hours_when_reading_then_uses_minutes(
+        self, save: Save, path: Path, reader: HistoryReader
+    ) -> None:
+        """The history can be read before a writer adds the hours."""
+        save([at(HOUR_START)])
+        change(path, "DROP TABLE hour_summaries")
+
+        series = reader.read(HOUR_START, HOUR_START + 61 * DAY)
+
+        assert series.width == 88 * MINUTE
+        assert timestamps(series) == [HOUR_START]
+
     @pytest.mark.parametrize(
-        ("length", "width"), [(DAY, 87 * SECOND), (DAY + 1, 2 * MINUTE)]
+        ("length", "width"),
+        [
+            (DAY, 87 * SECOND),
+            (DAY + 1, 2 * MINUTE),
+            (60 * DAY, 87 * MINUTE),
+            (60 * DAY + 1, 2 * HOUR),
+        ],
     )
     def test_given_length_when_reading_then_uses_fitting_table(
         self, reader: HistoryReader, length: int, width: int
     ) -> None:
-        """Up to one day, parts are not limited to whole minutes."""
-        start = SUMMARY_START
+        """Longer intervals are read from shorter tables."""
+        start = HOUR_START
 
         assert reader.read(start, start + length).width == width
 

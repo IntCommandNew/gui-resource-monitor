@@ -1,6 +1,8 @@
 """Tests for starting and closing the app."""
 
+import importlib
 import logging
+import os
 import signal
 import sys
 from collections.abc import Callable, Iterator
@@ -10,6 +12,7 @@ import pytest
 from PySide6.QtCore import QLoggingCategory, QObject, QSettings, QTimer, Signal
 from PySide6.QtWidgets import QApplication
 
+import resource_monitor
 from resource_monitor import __main__ as app
 from resource_monitor.storage import Interval
 from resource_monitor.ui.main_window import MainWindow
@@ -324,3 +327,24 @@ class TestDataFolder:
 
         assert folder.is_absolute()
         assert not folder.is_relative_to(project)
+
+
+class TestPackage:
+    """Tests for importing the package."""
+
+    @pytest.mark.parametrize(
+        ("environment", "expected"),
+        [({}, "1"), ({"OPENBLAS_NUM_THREADS": "4"}, "4")],
+    )
+    def test_given_environment_when_importing_then_limits_numpy(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        environment: dict[str, str],
+        expected: str,
+    ) -> None:
+        """NumPy reserves little memory, unless the user decides."""
+        monkeypatch.setattr(os, "environ", environment)
+
+        importlib.reload(resource_monitor)
+
+        assert environment["OPENBLAS_NUM_THREADS"] == expected

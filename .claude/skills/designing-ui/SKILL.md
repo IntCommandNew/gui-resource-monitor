@@ -11,10 +11,10 @@ Last checked: 2026-12-27.
 
 - **Product:** desktop resource monitor for Windows. Users glance at it to see the current load, and explore past usage when something was slow.
 - **Look:** inspired by terminal monitors such as btop, chosen by the user over a modern look. `DESIGN.md` describes it and has priority over the general rules below, for example about the font.
-- **Phase:** phases 1 (collection), 2 (live window), 3 (storage), 4 (history), and 5 (export) are built. Phase 6 (refinement) is next.
+- **Phase:** phases 1 (collection), 2 (live window), 3 (storage), 4 (history), 5 (export), and 6 (refinement) are built.
 - **Screens:** live CPU, memory, disk, and network, with details such as each core, sizes, battery, and uptime, and the top five programs by CPU and memory (phase 2); history with intervals, zoom, scrolling, and filters (phase 4); JPEG and PDF export (phase 5).
 - **Tools:** PySide6 widgets that paint themselves, colored by the window's palette (`theme.py`) without style sheets. PyQtGraph for the graphs of the history and of the export. Its axes, curves, and bars get their colors in `history_graph.py`.
-- **Decided:** a dark and a light theme, with a button that switches between them. Live and History are two tabs in the header, and the history has one graph per metric below each other. The user dislikes controls that cannot be used: hide them, except where the layout would jump. Buttons get the focus only through the Tab key.
+- **Decided:** a dark and a light theme, with a button that switches between them. Live and History are two tabs in the header, and the history has one graph per metric below each other. The user dislikes controls that cannot be used: hide them, except where the layout would jump. Buttons get the focus only through the Tab key. In a narrow window, the panels of the Live page are below each other, and the page never scrolls sideways at the default text size.
 - **Export:** one button in the header exports the open page. A file has one landscape A4 page with all visible graphs, always in the colors for paper (`PAPER`).
 
 ## Process

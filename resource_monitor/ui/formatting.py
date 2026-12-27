@@ -57,7 +57,7 @@ def format_width(milliseconds: int) -> str:
         return f"{seconds:.0f} s"
     if seconds < 7200:
         return f"{seconds / 60:.0f} min"
-    return f"{seconds / 3600:.1f} h"
+    return f"{seconds / 3600:.1f} h".replace(".0 ", " ")
 
 
 def format_age(seconds: int) -> str:

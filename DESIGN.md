@@ -45,7 +45,8 @@ Keys
 
 - All graphs of the history have the same width and time axis. The times are below the last one.
 - Extra room goes to the graphs. The window starts at 1120 by 700 pixels and remembers its last size.
-- When there is not enough room, the content scrolls instead of being cut.
+- In a narrow window, Memory, Disk, and Network are below each other, and System is below the two tables of programs. This happens exactly when the three graphs do not fit next to each other.
+- The window is at least 760 by 480 pixels, so that the header fits. When there is not enough height, or the text is large, the content scrolls instead of being cut.
 - Spacing between parts is 4, 8, 12, or 24 pixels. Corners are square.
 - Pausing is possible only on the Live page, so its button is hidden on the other. It is the first of the four, so that the others stay in place.
 

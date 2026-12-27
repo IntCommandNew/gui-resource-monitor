@@ -1,7 +1,7 @@
 """Tests for the graph of past values."""
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QMouseEvent, QWheelEvent
 from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
@@ -103,6 +103,28 @@ def drag(graph: HistoryGraph, start: int, end: int) -> None:
     send_mouse(graph, move, (start + end) // 2, pressed=True)
     send_mouse(graph, move, end, pressed=True)
     send_mouse(graph, QEvent.Type.MouseButtonRelease, end, pressed=False)
+
+
+class PaintCounter(QObject):
+    """Counts how often a widget is painted."""
+
+    def __init__(self) -> None:
+        """Start at zero."""
+        super().__init__()
+        self.count = 0
+
+    def eventFilter(  # noqa: N802 - Qt's name
+        self, watched: QObject, event: QEvent
+    ) -> bool:
+        """Count the event if it paints, and let it pass."""
+        self.count += event.type() == QEvent.Type.Paint
+        return False
+
+
+def settle() -> None:
+    """Handle all waiting events, and the ones that they cause."""
+    for _ in range(5):
+        QApplication.processEvents()
 
 
 class TestToLine:
@@ -264,6 +286,21 @@ class TestHistoryGraph:
 
         assert moves[-1].start < SHOWN.start
         assert moves[-1].span == pytest.approx(SHOWN.span, abs=2)
+
+    def test_given_new_interval_when_drawing_then_paints_once(
+        self, qtbot: QtBot
+    ) -> None:
+        """Scrolling does not draw every graph twice."""
+        graph = make_graph(qtbot)
+        graph.set_series(make_series(10.0, 20.0))
+        settle()
+        counter = PaintCounter()
+        graph.viewport().installEventFilter(counter)
+
+        graph.set_interval(Interval(START + 1000, START + 11_000))
+        settle()
+
+        assert counter.count == 1
 
     def test_given_program_when_changing_interval_then_reports_nothing(
         self, qtbot: QtBot

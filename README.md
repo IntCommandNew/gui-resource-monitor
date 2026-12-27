@@ -6,14 +6,14 @@ Python Project: Iacob David-Gabriel (3B4)
 
 ## Status
 
-The app shows the metrics live in a window, saves them in a database, shows the past year in graphs that can be zoomed, and exports these graphs. The last phase adds tests and refinement.
+The app shows the metrics live in a window, saves them in a database, shows the past year in graphs that can be zoomed, and exports these graphs. All phases are built.
 
 - [x] Phase 1: resource data collection
 - [x] Phase 2: GUI design and real-time display
 - [x] Phase 3: data storage and historical logging
 - [x] Phase 4: historical data visualization
 - [x] Phase 5: exporting graphs and reports
-- [ ] Phase 6: testing, performance optimization, and refinement
+- [x] Phase 6: testing, performance optimization, and refinement
 
 ## Technologies
 
@@ -76,8 +76,10 @@ While the app runs, it saves every sample on this computer only. On Windows, the
 
 | File | Content |
 | --- | --- |
-| `history.db` | Samples of the last 30 days, and a summary of each minute of the last year. With full tables, it needs about 380 MB. |
+| `history.db` | Samples of the last 30 days, and a summary of each minute and each hour of the last year. With full tables, it needs about 390 MB. |
 | `resource_monitor.log` | Errors |
+
+A database from an earlier version of the app is completed at the next start. With a full year of data, this takes a few seconds.
 
 SQLite also creates `history.db-wal` and `history.db-shm` while the database is in use. The names of programs are not saved.
 
@@ -102,7 +104,7 @@ GitHub also runs the tests on Linux at every push, with Python 3.13 and 3.14, as
 | File | Content |
 | --- | --- |
 | [SPECIFICATIONS.md](SPECIFICATIONS.md) | Course requirements and rules |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | How the app will be built, phase by phase |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How the app is built, phase by phase |
 | [DESIGN.md](DESIGN.md) | How the interface looks and behaves |
 | [DECISION_LOG.md](DECISION_LOG.md) | Major decisions and the reasons for them |
 | [CODE_REVIEW_LOG.md](CODE_REVIEW_LOG.md) | Report of each code review |

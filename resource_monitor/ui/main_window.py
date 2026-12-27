@@ -11,7 +11,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QCloseEvent, QKeySequence, QShortcut
+from PySide6.QtGui import QCloseEvent, QKeySequence, QResizeEvent, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -54,6 +54,7 @@ _FOLDER_KEY = "export_folder"
 _FILE_TYPES = {"PDF (*.pdf)": "pdf", "JPEG (*.jpg *.jpeg)": "jpg"}
 # How long the window shows a message that is not about a failure.
 _MESSAGE_TIME = 10_000
+_MARGIN = 12
 
 _LIVE_KEYS = "Left/Right  Move the line in the graphs     Ctrl+Q  Quit"
 _HISTORY_KEYS = (
@@ -125,7 +126,8 @@ class MainWindow(QMainWindow):
         if settings.value(_LINE_KEY) == "off":
             self.toggle_line()
 
-        self.setMinimumSize(640, 480)
+        # Wide enough for the header at the default text size.
+        self.setMinimumSize(760, 480)
         self.resize(1120, 700)
         geometry = settings.value(_GEOMETRY_KEY)
         if isinstance(geometry, QByteArray):
@@ -245,6 +247,14 @@ class MainWindow(QMainWindow):
         self._settings.setValue(_GEOMETRY_KEY, self.saveGeometry())
         super().closeEvent(event)
 
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802
+        """Arrange the live page for the new width."""
+        super().resizeEvent(event)
+        # Always leaves room for the scroll bar. Otherwise, the page
+        # could change between two arrangements forever.
+        bar = self._area.verticalScrollBar().sizeHint().width()
+        self._view.fit_width(self.width() - 2 * _MARGIN - bar)
+
     def _build(self) -> None:
         """Create the header, the two pages, and the key bar."""
         self._live_tab = KeyButton("V", "Live")
@@ -292,7 +302,7 @@ class MainWindow(QMainWindow):
         self._keys = make_label(muted=True)
         content = QWidget()
         layout = QVBoxLayout(content)
-        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setContentsMargins(_MARGIN, 8, _MARGIN, 8)
         layout.setSpacing(8)
         layout.addLayout(header)
         layout.addWidget(self._saving_problem)
@@ -300,11 +310,11 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._pages, 1)
         layout.addWidget(self._keys)
         # Keeps everything in reach on small screens or with large text.
-        area = QScrollArea()
-        area.setFrameShape(QScrollArea.Shape.NoFrame)
-        area.setWidgetResizable(True)
-        area.setWidget(content)
-        self.setCentralWidget(area)
+        self._area = QScrollArea()
+        self._area.setFrameShape(QScrollArea.Shape.NoFrame)
+        self._area.setWidgetResizable(True)
+        self._area.setWidget(content)
+        self.setCentralWidget(self._area)
         self._pause_key = QShortcut(QKeySequence("P"), self)
         self._pause_key.activated.connect(self.toggle_pause)
 

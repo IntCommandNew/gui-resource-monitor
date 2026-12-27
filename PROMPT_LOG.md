@@ -866,3 +866,82 @@ None.
 
 - The answer to whether phase 5 should be committed and pushed.
 - Committed phase 5 to `main`, with the log updates left over from prompt 40, and pushed it to GitHub.
+
+## Prompt 44
+
+- **Sent:** 2026-12-27 11:59
+- **Execution time:** 15 min 25 s
+
+### Prompt
+
+> start phase 6
+
+### Attachments
+
+None.
+
+### Summary
+
+- Measured the app with a full database of one year, and improved what was slow: showing a year takes 75 ms instead of 2.7 s, and scrolling paints each graph only once.
+- Reduced the memory that the app reserves at the start from 298 to 62 MB. The memory in use stays the same.
+- Narrow windows now show the panels of the Live page below each other, instead of cutting them off.
+- Added tests. All 450 tests pass with Python 3.14 and 3.13, and coverage is complete.
+- Ran the app at 25 times the normal speed for 5 minutes, which is as many samples as in 2.2 hours, without errors or growing memory. A run of several hours at normal speed was not done.
+- Reviewed the phase. Two major and four minor findings, all fixed.
+- Updated the README, the plan, `DESIGN.md`, the decision log, and the skills. Nothing was committed.
+
+## Prompt 45
+
+- **Sent:** 2026-12-27 12:34
+- **Execution time:** 0 min 11 s
+
+### Prompt
+
+> regarding the tests, I know that the oppening of the app and an imposible branch where not covered by any tests. why?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Explained why the line that starts the app is not tested and is left out of the coverage, and that the branch that could not occur was removed in phase 6.
+- Nothing was committed.
+
+## Prompt 46
+
+- **Sent:** 2026-12-27 12:48
+- **Execution time:** 2 min 8 s
+
+### Prompt
+
+> before that, I want to do anoher check on the app. we technically implemented all the specifications from the project page and from the general projects specifications. however, one of the teachers might not agree with us and will say that something is not as it should be. look again over the specifications and how do we implement them and look for the parts that can be the most easily attacked in our way of doing them to see if we actually have a solid implementation and we don't leave room for negotiation if we actually did what we shoud had done.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Compared both course pages with the code, the commits, and measurements of the app, from the point of view of a strict teacher.
+- The tests of each phase pass in a separate copy of its commit.
+- Reported the weak points to the user, the most important first: the used disk space is saved but not shown in the history, statistics of intervals of more than 60 days can include values from up to an hour outside them, no test covers the whole way from reading to display, and exporting briefly blocks the window.
+- Changed nothing in the app. Nothing was committed.
+
+## Prompt 47
+
+- **Sent:** 2026-12-27 13:17
+- **Execution time:** 0 min 31 s
+
+### Prompt
+
+> commit phase 6 as it is now. update the handoff with all the points so that I can fix them in a new session.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Added the points from prompt 46 to review 6 as open findings, and to the handoff for the next session.
+- Committed phase 6 to `main`, with the log updates left over from prompt 43.

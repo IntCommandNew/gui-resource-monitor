@@ -1,7 +1,8 @@
 """Save samples in a database, and read them back as series.
 
-Every sample is kept for 30 days. For long intervals, there is also one
-summary per minute, which is kept for a year and is faster to read.
+Every sample is kept for 30 days. For long intervals, there are also
+summaries of each minute and each hour, which are kept for a year and
+are faster to read.
 
 All timestamps are in milliseconds since 1970, in UTC. A failure raises
 `sqlite3.Error` or `OSError`.
@@ -15,13 +16,16 @@ from resource_monitor.sample import Sample
 
 SECOND = 1000
 MINUTE = 60 * SECOND
-DAY = 24 * 60 * MINUTE
+HOUR = 60 * MINUTE
+DAY = 24 * HOUR
 
 SAMPLES_KEPT = 30 * DAY
 SUMMARIES_KEPT = 365 * DAY
 
-# Longer intervals are read from the summaries.
+# Longer intervals are read from the summaries of minutes, and even
+# longer ones from those of hours.
 LONGEST_FROM_SAMPLES = DAY
+LONGEST_FROM_MINUTES = 60 * DAY
 
 DEFAULT_MAX_POINTS = 1000
 
@@ -69,7 +73,7 @@ class MetricSummary:
 class Point:
     """All metrics in one part of an interval, by name.
 
-    The timestamp is that of the part's first sample or minute.
+    The timestamp is that of the part's first sample, minute, or hour.
     """
 
     timestamp: int
@@ -114,7 +118,11 @@ class HistoryWriter:
     """
 
     def __init__(self, path: Path) -> None:
-        """Open the database, and create it if it does not exist."""
+        """Open the database, and create it if it does not exist.
+
+        A database without summaries of hours, from an earlier version
+        of the app, gets them. With a full year, this takes seconds.
+        """
         path.parent.mkdir(parents=True, exist_ok=True)
         self._connection = sqlite3.connect(path, timeout=_LOCK_TIMEOUT)
         try:
@@ -124,30 +132,37 @@ class HistoryWriter:
             # and the disk has much less work.
             self._connection.execute("PRAGMA synchronous = NORMAL")
             self._connection.execute(_CREATE_SAMPLES)
-            self._connection.execute(_CREATE_SUMMARIES)
+            self._connection.execute(_CREATE_MINUTES)
+            # In one step, so that no reader finds an unfinished table.
+            with self._connection as connection:
+                connection.execute("BEGIN IMMEDIATE")
+                connection.execute(_CREATE_HOURS)
+                connection.execute(_ADD_MISSING_HOURS)
         except sqlite3.Error:
             self._connection.close()
             raise
 
     def add(self, sample: Sample) -> None:
-        """Save a sample, and update the summary of its minute.
+        """Save a sample, and update its minute and its hour.
 
         If this fails, nothing is changed.
         """
         minute = sample.timestamp - sample.timestamp % MINUTE
+        hour = sample.timestamp - sample.timestamp % HOUR
         with self._connection as connection:
             connection.execute(_INSERT_SAMPLE, astuple(sample))
             connection.execute(
                 _SUMMARIZE_MINUTE, (minute, minute, minute + MINUTE)
             )
-            connection.execute(
-                _DELETE_SAMPLES,
-                (sample.timestamp - SAMPLES_KEPT, MAX_DELETED_AT_ONCE),
-            )
-            connection.execute(
-                _DELETE_SUMMARIES,
-                (sample.timestamp - SUMMARIES_KEPT, MAX_DELETED_AT_ONCE),
-            )
+            connection.execute(_SUMMARIZE_HOUR, (hour, hour, hour + HOUR))
+            for statement, age in (
+                (_DELETE_SAMPLES, SAMPLES_KEPT),
+                (_DELETE_MINUTES, SUMMARIES_KEPT),
+                (_DELETE_HOURS, SUMMARIES_KEPT),
+            ):
+                connection.execute(
+                    statement, (sample.timestamp - age, MAX_DELETED_AT_ONCE)
+                )
 
     def close(self) -> None:
         """Close the database."""
@@ -172,8 +187,9 @@ class HistoryReader:
         """Return the metrics from the start until before the end.
 
         Intervals of more than a day, or from before the oldest kept
-        samples, have a precision of one minute. If there is room for a
-        point per second, every sample has its own point.
+        samples, have a precision of one minute, and those of more than
+        60 days, one hour. If there is room for a point per second,
+        every sample has its own point.
 
         Raises:
             ValueError: The interval is empty, or no points are allowed.
@@ -182,9 +198,12 @@ class HistoryReader:
             raise ValueError("The interval must contain at least one point")
         if self._has_samples(start, end):
             query, step = _READ_SAMPLES, SECOND
+        elif end - start > LONGEST_FROM_MINUTES and self._has_hours():
+            query, step = _READ_HOURS, HOUR
         else:
-            query, step = _READ_SUMMARIES, MINUTE
-            start -= start % MINUTE
+            query, step = _READ_MINUTES, MINUTE
+        if step > SECOND:
+            start -= start % step
         # Rounded up to whole steps, so that no part is without a value
         # only because of its limits.
         steps = -(-(end - start) // (max_points * step))
@@ -217,6 +236,15 @@ class HistoryReader:
             "SELECT max(timestamp) FROM samples"
         ).fetchone()
         return newest is None or start >= newest - SAMPLES_KEPT
+
+    def _has_hours(self) -> bool:
+        """Return whether a writer has added the summaries of hours."""
+        return (
+            self._connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE name = 'hour_summaries'"
+            ).fetchone()
+            is not None
+        )
 
 
 def _make_point(row: tuple[int, *tuple[float | None, ...]]) -> Point:
@@ -253,11 +281,17 @@ _CREATE_SAMPLES = f"""
 _SUMMARY_COLUMNS = _for_each_metric(
     "@_average REAL, @_minimum REAL, @_maximum REAL, @_count INTEGER"
 )
-_CREATE_SUMMARIES = f"""
-    CREATE TABLE IF NOT EXISTS minute_summaries (
-        timestamp INTEGER PRIMARY KEY, {_SUMMARY_COLUMNS}
+_CREATE_SUMMARIES = """
+    CREATE TABLE IF NOT EXISTS {table} (
+        timestamp INTEGER PRIMARY KEY, {columns}
     )
 """
+_CREATE_MINUTES = _CREATE_SUMMARIES.format(
+    table="minute_summaries", columns=_SUMMARY_COLUMNS
+)
+_CREATE_HOURS = _CREATE_SUMMARIES.format(
+    table="hour_summaries", columns=_SUMMARY_COLUMNS
+)
 _INSERT_SAMPLE = f"""
     INSERT OR REPLACE INTO samples VALUES (?{", ?" * len(METRICS)})
 """
@@ -269,6 +303,26 @@ _SUMMARIZE_MINUTE = f"""
     SELECT ?, {_SUMMARIZE}
     FROM samples WHERE timestamp >= ? AND timestamp < ?
 """
+# Minutes with more values count more in the average.
+_COMBINE = _for_each_metric(
+    "sum(@_average * @_count) / sum(@_count),"
+    " min(@_minimum), max(@_maximum), sum(@_count)"
+)
+_SUMMARIZE_HOUR = f"""
+    INSERT OR REPLACE INTO hour_summaries
+    SELECT ?, {_COMBINE}
+    FROM minute_summaries WHERE timestamp >= ? AND timestamp < ?
+"""
+# Starts with the last known hour, which may not have been complete. An
+# earlier version of the app may have saved only the minutes since then.
+_ADD_MISSING_HOURS = f"""
+    INSERT OR REPLACE INTO hour_summaries
+    SELECT timestamp - timestamp % {HOUR} AS hour, {_COMBINE}
+    FROM minute_summaries WHERE timestamp >= (
+        SELECT coalesce(max(timestamp), 0) FROM hour_summaries
+    )
+    GROUP BY hour
+"""
 _DELETE_OLD = """
     DELETE FROM {table} WHERE timestamp IN (
         SELECT timestamp FROM {table} WHERE timestamp < ?
@@ -276,7 +330,8 @@ _DELETE_OLD = """
     )
 """
 _DELETE_SAMPLES = _DELETE_OLD.format(table="samples")
-_DELETE_SUMMARIES = _DELETE_OLD.format(table="minute_summaries")
+_DELETE_MINUTES = _DELETE_OLD.format(table="minute_summaries")
+_DELETE_HOURS = _DELETE_OLD.format(table="hour_summaries")
 _READ = """
     SELECT min(timestamp), {values}
     FROM {table} WHERE timestamp >= :start AND timestamp < :end
@@ -284,11 +339,5 @@ _READ = """
     ORDER BY 1
 """
 _READ_SAMPLES = _READ.format(table="samples", values=_SUMMARIZE)
-# Minutes with more values count more in the average.
-_READ_SUMMARIES = _READ.format(
-    table="minute_summaries",
-    values=_for_each_metric(
-        "sum(@_average * @_count) / sum(@_count),"
-        " min(@_minimum), max(@_maximum), sum(@_count)"
-    ),
-)
+_READ_MINUTES = _READ.format(table="minute_summaries", values=_COMBINE)
+_READ_HOURS = _READ.format(table="hour_summaries", values=_COMBINE)
