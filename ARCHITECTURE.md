@@ -224,7 +224,7 @@ Each phase ends with passing tests, a code review with every finding fixed, upda
 
 The window replaced the loop in `__main__` from phase 1. The graphs of the history are drawn with PyQtGraph lines, because the dots of the live graph are too coarse for zooming.
 
-The full run of several hours at normal speed has not been done yet. A run of 5 minutes at 25 times the speed found no problems, as described in review 6 in [CODE_REVIEW_LOG.md](CODE_REVIEW_LOG.md).
+The full run took 6.1 hours at normal speed, with a break of 19 minutes in which the computer slept. The app continued by itself afterwards. While the computer was awake, 22,073 of about 22,076 expected samples were saved, and no error was logged.
 
 ## Scope
 

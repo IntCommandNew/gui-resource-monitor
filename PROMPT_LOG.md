@@ -1094,3 +1094,55 @@ None.
 ### Summary
 
 - Committed the document changes of prompts 53 to 55 to `main`, and pushed them to GitHub.
+
+## Prompt 56
+
+- **Sent:** 2026-12-28 17:22
+- **Execution time:** about 2 min
+
+### Prompt
+
+> I ran the app for some hours. I saw nothing wrong. in the database you will see a gap. that is because the laptop went into sleep mode.
+
+### Attachments
+
+None.
+
+### Summary
+
+- Checked the database of the run, without changing it: 6.1 hours, with 3 missing samples outside the time in which the computer slept.
+- Added the result to `ARCHITECTURE.md` and review 6. Nothing is committed yet.
+
+## Prompt 57
+
+- **Sent:** 2026-12-28 17:27
+- **Execution time:** about 1 min
+
+### Prompt
+
+> can the missing 3 samples be on the end and start phases for recording?
+
+### Attachments
+
+None.
+
+### Summary
+
+- Found the 3 missing samples in the middle of the run, during a short time of very high CPU load, and added this to review 6.
+
+## Prompt 58
+
+- **Sent:** 2026-12-28 17:35
+- **Execution time:** about 1 min
+
+### Prompt
+
+> yes
+
+### Attachments
+
+None.
+
+### Summary
+
+- Committed the results of the long run, from prompts 56 to 58, to `main`, and pushed them to GitHub.

@@ -122,3 +122,7 @@ One row for each project skill used in a prompt. The skills are in `.claude/skil
 | 2026-12-27 15:23 | 53 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
 | 2026-12-27 15:30 | 54 | `writing-documents` | Reviewing all documents that are not logs | Outdated statements corrected, format and sensitive data checks pass |
 | 2026-12-27 15:48 | 55 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
+| 2026-12-28 17:22 | 56 | `reviewing-phase` | Checking the data of the long run | No problems found, review 6 updated |
+| 2026-12-28 17:22 | 56 | `writing-documents` | `ARCHITECTURE.md` and the logs | Format and sensitive data checks pass |
+| 2026-12-28 17:27 | 57 | `writing-documents` | The detail about missing samples in review 6, and the log entry | Format and sensitive data checks pass |
+| 2026-12-28 17:35 | 58 | `writing-documents` | Checks before the commit, and the log entry | Checks pass before the commit |
